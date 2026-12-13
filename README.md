@@ -2,7 +2,7 @@
 
 A NoSQL course project that flags drought in Morocco's 12 regions from satellite data. A regional time series built from MODIS, ERA5-Land and FAO ASIS is stored in two NoSQL databases: **Apache HBase** (column store) and **Couchbase** (document store). Both are then queried to produce an **early drought warning**: which regions show crop stress between January and March, before the harvest.
 
-This repository holds the **MVP**: 3 data sources, 12 regions × 10 seasons (2015–16 to 2024–25), all 22 CRUD test queries, and 1 analysis question. The full design, scope and plan are in [`docs/Morocco Drought and Harvest Monitor - MVP specification.md`](docs/Morocco%20Drought%20and%20Harvest%20Monitor%20-%20MVP%20specification.md).
+This repository holds the **MVP**: 3 data sources, 12 regions × 10 seasons (2015–16 to 2024–25), all 22 CRUD test queries, and 1 analysis question. The full design, scope and plan are in [`docs/Morocco Drought and Harvest Monitor - MVP specification.md`](docs/Morocco%20Drought%20and%20Harvest%20Monitor%20-%20MVP%20specification.md). The project write-up, which is the draft report, is in [`docs/Morocco Drought and Harvest Monitor - Project write-up.md`](docs/Morocco%20Drought%20and%20Harvest%20Monitor%20-%20Project%20write-up.md).
 
 Team: Walid Amkor, Alae Rahmouni, Doua Tayoubi. Based on IMF Working Paper WP/26/108 (Hamed, 2026).
 
