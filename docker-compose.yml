@@ -1,0 +1,27 @@
+# Both databases for the MVP: docker compose up -d
+services:
+  couchbase:
+    image: couchbase:community
+    container_name: agri-couchbase
+    ports:
+      - "8091-8096:8091-8096"
+      - "11210:11210"
+    volumes:
+      - couchbase-data:/opt/couchbase/var
+      - ./couchbase:/opt/queries:ro
+
+  hbase:
+    # Community standalone image (HBase + ZooKeeper + Thrift in one container).
+    # If it stops working, use HBase's standalone download instead (see README).
+    image: harisekhon/hbase
+    container_name: agri-hbase
+    hostname: hbase
+    ports:
+      - "16010:16010"   # HBase Master web UI
+      - "9090:9090"     # Thrift, used by Python (happybase)
+      - "2181:2181"     # ZooKeeper
+    volumes:
+      - ./hbase:/opt/queries:ro
+
+volumes:
+  couchbase-data:
