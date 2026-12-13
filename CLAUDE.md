@@ -1,0 +1,62 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+This is a university NoSQL course project: the **Morocco Drought & Harvest Monitor**. It flags drought in Morocco's 12 regions from satellite data stored in HBase (column store) and Couchbase (document store). The source of truth for scope and design is `docs/Morocco Drought and Harvest Monitor - MVP specification.md`. `README.md` covers setup and the run order.
+
+The work is graded on: one dataset, two NoSQL types with a justification for each, 22 CRUD test queries (H1–H10 for HBase, C1–C12 for Couchbase), each with a screenshot, and one piece of extracted knowledge (an early drought warning). Stay within MVP scope. Groundwater, night lights, Landsat EVI, the Random Forest nowcast, GeoJSON outlines and province-level data are stretch goals.
+
+## Commands
+
+```bash
+python -m venv .venv && .venv/Scripts/python -m pip install -r requirements.txt   # Windows path
+export MSYS_NO_PATHCONV=1                    # Git Bash only, before docker compose exec
+docker compose up -d
+docker compose exec couchbase sh /opt/queries/init.sh                       # cluster, bucket, scope, collections, indexes
+docker compose exec hbase hbase shell -n /opt/queries/create_table.hbase    # HBase table
+
+python sample_panel.py                       # SYNTHETIC panel -> data/agri_panel_sample.csv (testing only)
+python extract.py --ee-project <project>     # real panel -> data/agri_panel.csv (needs earthengine authenticate)
+python extract.py --from-cache               # rebuild the panel from data/raw/ee_*.csv without Earth Engine
+python load.py [--panel PATH] [--only-region SOU] [--skip-hbase|--skip-couchbase]
+python warning.py [--campaign 2024-2025] [--harvest 05-15]
+```
+
+There is no test suite or linter. To check the pure-pandas logic without the databases, call `extract.build_panel`, `extract.ndvi_to_dekads`, `extract.read_fao` and `load.season_documents` directly with small DataFrames.
+
+## Architecture
+
+`extract.py` → `data/agri_panel.csv` → `load.py` → HBase and Couchbase → `warning.py`. `common.py` holds the shared constants (panel columns, stress threshold, campaign dates) and connection settings, which come from env vars.
+
+- **Panel:** one row per region per dekad (starts on the 1st, 11th and 21st). It has 9 fields: `region_code, region_name, dekad_start, ndvi, asi, vhi, precip_mm, temp_c, quality_flag`. `build_panel` left-joins every source onto the full region × dekad grid, so rows are flagged (`gap`/`cloudy`), never dropped. Rainfall is summed per dekad; everything else is averaged. MODIS 16-day composites are spread over their days, then averaged per dekad.
+- **Campaign/season** runs from 1 October to 30 September (36 dekads) and is named `2024-2025` (`common.campaign_of`). Season documents summarise October to June; rainfall covers October to March only.
+- **Region matching:** boundary files and FAO tables spell names differently. `extract.norm` plus `ALIASES` maps them to the codes in `data/regions.json`. FAO units can also be mapped with `data/raw/fao_asis/region_map.csv`. A source that doesn't match all 12 regions makes the script stop with an error rather than load partial data.
+- **"Stressed" = ASI > 50** (`ASI_STRESS_THRESHOLD`). It is used by HBase H7 and `warning.STRESS_FILTER`, and by Couchbase C9.
+
+### HBase invariants
+
+- Row key: `REGION#YYYY-MM-DD` (`common.hbase_row_key`). Families: `veg` (VERSIONS 3), `climate`, `water` (intentionally empty), `meta`.
+- **ASI must be written zero-padded to 3 digits** through `common.asi_cell`. HBase compares bytes, so `binary:050` filters are only correct with a fixed width.
+- Missing values get no cell (sparse storage); never write `"nan"`.
+- Python uses `happybase` over Thrift on port 9090.
+
+### Couchbase invariants
+
+- Bucket `agri`, scope `monitor`. In collection `regions`, keys are `region::CODE` and the field `code` is used for joins. In collection `seasons`, keys are `season::CODE::YYYY-YYYY`.
+- `load.py` writes `drought_flag: false`. Query C9 (also run by `warning.py`) sets it to `true` where `asi_max > 50`, so C9 has something to update.
+
+### CRUD query files
+
+`hbase/queries.hbase` and `couchbase/queries.sqlpp` are drafts written from the spec. The team's project document is the reference for the H/C numbering. Test writes use the code `TST` and are deleted by H10, C11 and C12, so loaded data is not touched.
+
+## Gotchas
+
+- `hbase/` and `couchbase/` are mounted read-only at `/opt/queries` in the containers. `.gitattributes` forces LF on `*.sh`, `*.hbase` and `*.sqlpp` because they run inside Linux.
+- In Git Bash, `docker compose exec ... /opt/queries/...` needs `MSYS_NO_PATHCONV=1`. Without it, the path is rewritten to `C:/Program Files/Git/opt/...`.
+- `cbq` exits 0 even when a statement fails. `couchbase/init.sh` greps its output for `"errors"`, so keep that check if you change the script.
+- Couchbase CE: buckets need `--storage-backend couchstore --bucket-replica 0` (Magma is Enterprise-only).
+- Couchbase queries default to `not_bounded` consistency. Python code that reads right after writing must pass `QueryScanConsistency.REQUEST_PLUS`, as `warning.py` does.
+- `data/agri_panel_sample.csv` is made-up data. Never let it reach the report or `data/agri_panel.csv`.
+- `data/regions.json` has placeholder `irrigated_share: null` values, and the crop and climate fields have not been checked yet. The team fills them in by hand.

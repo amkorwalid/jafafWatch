@@ -1,0 +1,199 @@
+# Morocco Drought & Harvest Monitor
+
+A NoSQL course project that flags drought in Morocco's 12 regions from satellite data. A regional time series built from MODIS, ERA5-Land and FAO ASIS is stored in two NoSQL databases: **Apache HBase** (column store) and **Couchbase** (document store). Both are then queried to produce an **early drought warning**: which regions show crop stress between January and March, before the harvest.
+
+This repository holds the **MVP**: 3 data sources, 12 regions × 10 seasons (2015–16 to 2024–25), all 22 CRUD test queries, and 1 analysis question. The full design, scope and plan are in [`docs/Morocco Drought and Harvest Monitor - MVP specification.md`](docs/Morocco%20Drought%20and%20Harvest%20Monitor%20-%20MVP%20specification.md).
+
+Team: Walid Amkor, Alae Rahmouni, Doua Tayoubi. Based on IMF Working Paper WP/26/108 (Hamed, 2026).
+
+## How it works
+
+```
+MODIS NDVI ─┐  (Earth Engine)
+ERA5-Land  ─┼─► extract.py ─► data/agri_panel.csv ─► load.py ─┬─► HBase      agri_indicators       (every 10-day row)
+FAO ASIS   ─┘  (tables)          4,320 rows × 9 fields        └─► Couchbase  agri.monitor.regions  (12 profiles)
+                                                                              agri.monitor.seasons  (120 summaries)
+                                                                                     │
+                                       warning.py ◄── HBase H5 + H7, Couchbase C9 + C5
+                                            │
+                                            ▼
+                               outputs/drought_warning.csv
+```
+
+A region is **stressed** when its ASI (Agricultural Stress Index) is above 50%, meaning more than half of its cropland is under stress.
+
+| File | What it does |
+| --- | --- |
+| `extract.py` | Pulls NDVI and rain/temperature from Earth Engine, reads the FAO ASIS tables, resamples everything to dekads (10-day periods) and writes `data/agri_panel.csv` |
+| `sample_panel.py` | Writes a **synthetic** panel for testing the databases before the real data exists |
+| `load.py` | Writes every panel row to HBase (in batches of 500) and upserts the region profiles and season summaries into Couchbase |
+| `warning.py` | Answers the early drought warning by querying both databases |
+| `common.py` | Shared constants: panel fields, the stress threshold, dates, connection settings |
+| `data/regions.json` | The 12 region profiles (Couchbase `regions` documents) |
+| `hbase/` | `create_table.hbase` and the CRUD tests `queries.hbase` (H1–H10) |
+| `couchbase/` | `init.sh` (cluster, bucket, scope, collections, indexes) and the CRUD tests `queries.sqlpp` (C1–C12) |
+| `docker-compose.yml` | Both databases, started with one command |
+
+## Requirements
+
+- Docker Desktop (or Docker Engine with Compose v2), with about 3 GB of memory for the two containers
+- Python 3.10 or later (tested with 3.14)
+- For the real data only: a Google account registered for Earth Engine and a Google Cloud project with the Earth Engine API enabled
+
+## Setup
+
+### 1. Python environment
+
+```bash
+python -m venv .venv
+# Windows PowerShell:  .venv\Scripts\Activate.ps1
+# macOS / Linux / Git Bash:  source .venv/bin/activate   (Git Bash: .venv/Scripts/activate)
+pip install -r requirements.txt
+```
+
+### 2. Start the databases
+
+```bash
+docker compose up -d
+```
+
+Couchbase answers at http://localhost:8091 after about 10–30 seconds. The HBase Master UI is at http://localhost:16010, and Python reaches HBase through Thrift on port 9090.
+
+### 3. Create the Couchbase cluster, bucket, collections and indexes
+
+```bash
+docker compose exec couchbase sh /opt/queries/init.sh
+```
+
+> **Git Bash on Windows:** Git Bash rewrites `/opt/...` into a Windows path. Run `export MSYS_NO_PATHCONV=1` once per terminal before the `docker compose exec` commands. PowerShell and macOS/Linux shells don't need this.
+
+This creates the cluster (user `Administrator`, password `password`; Couchbase Community Edition, so the bucket uses the couchstore backend with no replicas), the `agri` bucket, scope `monitor`, collections `regions` and `seasons`, and the indexes `idx_season` and `idx_region_code`. The script runs inside the container, so it works the same from PowerShell, Git Bash or a Unix shell. You can also do these steps by hand in the web console, then run `couchbase/setup.sqlpp` and `couchbase/indexes.sqlpp` in the Query Workbench. The script is safe to run again: it skips whatever already exists.
+
+### 4. Create the HBase table
+
+```bash
+docker compose exec hbase hbase shell -n /opt/queries/create_table.hbase
+```
+
+## Test the pipeline with synthetic data
+
+Do this while the real extraction is still running. It checks the databases, the load and the queries end to end.
+
+```bash
+python sample_panel.py                                   # data/agri_panel_sample.csv (made-up values)
+python load.py --panel data/agri_panel_sample.csv --only-region SOU   # one region first
+python load.py --panel data/agri_panel_sample.csv        # then all 12
+python warning.py
+```
+
+> The sample values are invented. Never use them in the report. Before the real load, clear them out: recreate the HBase table (`disable 'agri_indicators'`, `drop 'agri_indicators'`, then step 4 again), and overwrite the Couchbase documents with the real load (same keys).
+
+## Build the real dataset
+
+### Earth Engine (NDVI, rainfall, temperature)
+
+```bash
+earthengine authenticate                 # once, in a browser
+python extract.py --ee-project YOUR_CLOUD_PROJECT
+```
+
+`extract.py`:
+
+1. Loads the 12 region boundaries. The default is geoBoundaries ADM1 from the Earth Engine catalog (`WM/geoLab/geoBoundaries/600/ADM1`, country `MAR`). The script stops and lists the names it found if it cannot match all 12 regions. In that case, add the spelling to `ALIASES` in `extract.py`, set `EE_REGIONS_ASSET` (and `EE_REGIONS_NAME_PROP`) to another asset, or pass `--regions-geojson path/to/regions.geojson`.
+2. Averages MODIS MOD13Q1 NDVI per region for each 16-day composite, along with the share of cloudy pixels.
+3. Sums ERA5-Land rainfall (mm) and averages 2 m temperature (°C) per region and dekad.
+4. Caches the raw extracts as `data/raw/ee_ndvi.csv` and `data/raw/ee_era5.csv`. `python extract.py --from-cache` rebuilds the panel without calling Earth Engine again.
+
+If extraction takes too long, use `--campaigns 5` (the spec's fallback).
+
+### FAO ASIS (ASI and VHI)
+
+Download the dekadal ASI and VHI tables for Morocco from FAO GIEWS ASIS and save them as CSV in `data/raw/fao_asis/`, in this tidy format:
+
+| Column | Meaning |
+| --- | --- |
+| `region` | Region name or code (`Souss-Massa` or `SOU`) |
+| `date` | Any day in the dekad (`2025-02-11`) |
+| `asi` | % of cropland under stress, 0–100 (can be in a separate file from `vhi`) |
+| `vhi` | Vegetation Health Index, 0–100 |
+
+If FAO uses admin units that differ from the 12 regions (for example the 16 regions from before 2015), add `data/raw/fao_asis/region_map.csv` with columns `fao_name,region_code`. Units that map to the same region are averaged for each dekad.
+
+### The panel
+
+`data/agri_panel.csv` has one row per region per dekad, with these 9 fields: `region_code, region_name, dekad_start, ndvi, asi, vhi, precip_mm, temp_c, quality_flag`. Rows are never dropped. `quality_flag` is:
+
+- `gap` if any indicator is missing
+- `cloudy` if more than 50% of the region's MODIS pixels were cloudy
+- `ok` otherwise
+
+Then load it:
+
+```bash
+python load.py
+```
+
+## Database design
+
+### HBase: `agri_indicators`
+
+- **Row key** `SOU#2025-02-11` (region code # dekad start), so one region's history is contiguous and "Souss-Massa from January to March" is a single range scan.
+- **Column families:** `veg` (ndvi, vhi, asi; keeps 3 versions), `climate` (precip_mm, temp_c), `water` (left empty: groundwater is a stretch goal), `meta` (quality_flag).
+- **ASI is stored on 3 digits** (`058`, not `58`). HBase compares raw bytes, so the filter "ASI > 50" (`binary:050`) is only correct with a fixed width.
+- A missing value gets no cell at all, because HBase storage is sparse.
+
+### Couchbase: bucket `agri`, scope `monitor`
+
+| Collection | Key | Content |
+| --- | --- | --- |
+| `regions` | `region::SOU` | name, climate zone, main crops, irrigated share |
+| `seasons` | `season::SOU::2024-2025` | rainfall Oct–Mar, NDVI peak and its dekad, ASI max (Oct–Jun), drought flag |
+
+A season (campaign) runs from 1 October to 30 September. The season documents summarise October to June. `drought_flag` is loaded as `false`; query C9 sets it to `true` where `asi_max > 50`.
+
+## CRUD tests (H1–H10, C1–C12)
+
+Run each query and take a screenshot of the result for the report.
+
+- **HBase:** `docker compose exec hbase hbase shell`, then the queries in `hbase/queries.hbase`.
+- **Couchbase:** in the Query Workbench (http://localhost:8091 → Query), the queries in `couchbase/queries.sqlpp`.
+
+The test writes use the code `TST`, so loaded data is not touched, and the delete queries remove them again.
+
+By default, Couchbase queries don't wait for the index to catch up with documents written a moment earlier. So C9 run right after C1–C3 can miss the new `TST` seasons. Wait a second before running it, or set *Scan Consistency* to `request_plus` in the Workbench's run settings. The query files are drafts written from the MVP spec: check their numbering against the team's project document.
+
+## Early drought warning
+
+```bash
+python warning.py                        # all 10 seasons
+python warning.py --campaign 2024-2025   # one season
+python warning.py --harvest 06-01        # another assumed harvest date
+```
+
+For each season, it lists the regions with ASI above 50% between January and March. It gives the first date stress appeared, the number of stressed dekads, the number of weeks before the assumed harvest date (15 May by default), the October–March rainfall (driest first), and whether the season is flagged as a drought. It writes `outputs/drought_warning.csv`.
+
+## Configuration
+
+Environment variables, all optional:
+
+| Variable | Default |
+| --- | --- |
+| `EE_PROJECT` | (none; or pass `--ee-project`) |
+| `EE_REGIONS_ASSET`, `EE_REGIONS_NAME_PROP` | `WM/geoLab/geoBoundaries/600/ADM1`, `shapeName` |
+| `HBASE_HOST`, `HBASE_THRIFT_PORT`, `HBASE_TABLE` | `localhost`, `9090`, `agri_indicators` |
+| `CB_CONNSTR`, `CB_USERNAME`, `CB_PASSWORD` | `couchbase://localhost`, `Administrator`, `password` |
+| `CB_BUCKET`, `CB_SCOPE` | `agri`, `monitor` |
+
+## Troubleshooting
+
+- **`load.py` cannot reach HBase on port 9090:** the Thrift server is not running. Start it with `docker compose exec -d hbase hbase thrift start`.
+- **The HBase image does not start:** `harisekhon/hbase` is a community image (HBase 2.x, last published about 6 years ago). It runs HBase, ZooKeeper and Thrift in one container and worked on Docker 29 in December 2026. If it fails, use HBase's standalone download instead and start Thrift with `bin/hbase thrift start`.
+- **"ASI > 50" returns odd rows in HBase:** a value was written without zero-padding. Every ASI cell must have 3 digits.
+- **Couchbase index creation fails right after `init.sh` creates the collections:** run `couchbase/indexes.sqlpp` again in the Query Workbench.
+- **Start over:** `docker compose down -v` deletes both containers and the Couchbase volume.
+
+## Sources
+
+- Amkor, Rahmouni, Tayoubi. *Projet NoSQL — Morocco Drought & Harvest Monitor*, 26 November 2026.
+- Hamed, D. (2026). *Leveraging Non-traditional Data for Macroeconomic Nowcasting: The Case of Morocco*. IMF Working Paper WP/26/108.
+- MODIS MOD13Q1 v6.1, ERA5-Land (ECMWF), FAO GIEWS ASIS.
