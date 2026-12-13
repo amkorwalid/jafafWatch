@@ -158,7 +158,7 @@ python scripts/region_profiles.py --ee-project <project>   # updates data/region
 
 - `climate_zone`: UNEP aridity class of the region's median aridity index (Global Aridity Index v3).
 - `irrigated_share`: irrigated / all cropland in USGS GFSAD1000 (about 2010, 1 km). It is `null` where the map finds less than 500 km² of cropland (Guelmim-Oued Noun and the two Saharan regions), because it misses small oasis plots there.
-- `main_crops` is written by hand, and the script leaves it alone.
+- `main_crops` is written by hand, and the script leaves it alone. `cereals` is listed for the 5 regions holding at least 5% of Morocco's winter cereal area in ESA WorldCereal 2021 (the `share_of_national_cereals` column of `data/region_profiles.csv`).
 
 After changing the profiles, run `python load.py --skip-hbase` and then `python warning.py`: the load rewrites the season documents with `drought_flag: false`, and the warning sets the flags again.
 
