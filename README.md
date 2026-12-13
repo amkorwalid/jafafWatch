@@ -168,7 +168,7 @@ python load.py
 
 - **Row key** `SOU#2025-02-11` (region code # dekad start), so one region's history is contiguous and "Souss-Massa from January to March" is a single range scan.
 - **Column families:** `veg` (ndvi, vhi, asi; keeps 3 versions), `climate` (precip_mm, temp_c), `water` (left empty: groundwater is a stretch goal), `meta` (quality_flag).
-- **ASI is stored on 3 digits** (`058`, not `58`). HBase compares raw bytes, so the filter "ASI > 50" (`binary:050`) is only correct with a fixed width.
+- **ASI is stored at a fixed width with one decimal** (`058.0`, `050.5`; never `58`). HBase compares raw bytes, so the filter "ASI > 50" (`binary:050.0`) is only correct when every value has the same width. The decimal is kept: whole numbers would store 50.5 as `050`, which is not above 50.
 - A missing value gets no cell at all, because HBase storage is sparse.
 
 ### Couchbase: bucket `agri`, scope `monitor`
@@ -233,7 +233,7 @@ Environment variables, all optional:
 
 - **`load.py` cannot reach HBase on port 9090:** the Thrift server is not running. Start it with `docker compose exec -d hbase hbase thrift start`.
 - **The HBase image does not start:** `harisekhon/hbase` is a community image (HBase 2.x, last published about 6 years ago). It runs HBase, ZooKeeper and Thrift in one container and worked on Docker 29 in December 2026. If it fails, use HBase's standalone download instead and start Thrift with `bin/hbase thrift start`.
-- **"ASI > 50" returns odd rows in HBase:** a value was written without zero-padding. Every ASI cell must have 3 digits.
+- **"ASI > 50" returns odd rows in HBase:** a value was written without the fixed width. Every ASI cell must look like `000.0` to `100.0`; write it through `common.asi_cell`.
 - **Couchbase index creation fails right after `init.sh` creates the collections:** run `couchbase/indexes.sqlpp` again in the Query Workbench.
 - **Start over:** `docker compose down -v` deletes both containers and the Couchbase volume.
 

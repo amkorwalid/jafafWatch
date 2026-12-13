@@ -10,7 +10,7 @@
 # ---------------------------------------------------------------- Create
 # H1 - insert one dekad row (one put per cell)
 put 'agri_indicators', 'TST#2025-02-11', 'veg:ndvi', '0.41'
-put 'agri_indicators', 'TST#2025-02-11', 'veg:asi', '058'
+put 'agri_indicators', 'TST#2025-02-11', 'veg:asi', '058.0'
 put 'agri_indicators', 'TST#2025-02-11', 'veg:vhi', '32'
 put 'agri_indicators', 'TST#2025-02-11', 'climate:precip_mm', '12.5'
 put 'agri_indicators', 'TST#2025-02-11', 'climate:temp_c', '16.8'
@@ -32,8 +32,8 @@ scan 'agri_indicators', {STARTROW => 'SOU#2025-01-01', STOPROW => 'SOU#2025-04-0
 # H6 - count all rows (expect 4,320 with 10 seasons, plus the test row)
 count 'agri_indicators', INTERVAL => 1000
 
-# H7 - dekads where ASI > 50 % (ASI is stored on 3 digits, so bytes compare like numbers)
-scan 'agri_indicators', {COLUMNS => ['veg:asi'], FILTER => "SingleColumnValueFilter('veg', 'asi', >, 'binary:050', true, true)"}
+# H7 - dekads where ASI > 50 % (ASI is stored at a fixed width, 000.0 to 100.0, so bytes compare like numbers)
+scan 'agri_indicators', {COLUMNS => ['veg:asi'], FILTER => "SingleColumnValueFilter('veg', 'asi', >, 'binary:050.0', true, true)"}
 
 # ---------------------------------------------------------------- Update
 # H8 - correct an NDVI value twice, then show the 3 stored versions

@@ -53,7 +53,7 @@ def stressed_dekads(campaigns: list[str]) -> pd.DataFrame:
                 start, stop = f"{code}#{year}-01-01", f"{code}#{year}-04-01"
                 for key, data in table.scan(row_start=start.encode(), row_stop=stop.encode(),
                                             filter=STRESS_FILTER, columns=[b"veg:asi"]):
-                    rows.append((code, campaign, key.decode().split("#", 1)[1], int(data[b"veg:asi"])))
+                    rows.append((code, campaign, key.decode().split("#", 1)[1], float(data[b"veg:asi"])))
     finally:
         conn.close()
     return pd.DataFrame(rows, columns=["region", "campaign", "dekad_start", "asi"])

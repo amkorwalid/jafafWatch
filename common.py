@@ -87,11 +87,17 @@ def hbase_row_key(region_code: str, dekad: str) -> str:
 
 
 def asi_cell(asi: float) -> str:
-    """ASI on 3 digits ('058'): HBase compares raw bytes, so width must be fixed."""
-    value = int(round(asi))
+    """ASI as fixed-width text with one decimal: 58 -> '058.0', 50.5 -> '050.5'.
+
+    HBase compares raw bytes, so every value must have the same width for
+    'ASI > 50' (filter 'binary:050.0') to compare like numbers. The decimal is
+    kept: rounding to whole numbers would turn 50.5 into '050', which is not
+    above 50 (Python rounds halves to even).
+    """
+    value = round(float(asi), 1)
     if not 0 <= value <= 100:
         raise ValueError(f"ASI out of range 0-100: {asi}")
-    return f"{value:03d}"
+    return f"{value:05.1f}"
 
 
 def hbase_settings() -> dict:

@@ -229,13 +229,13 @@ A relational database could hold both shapes. But the assignment is about NoSQL,
 create 'agri_indicators', {NAME => 'veg', VERSIONS => 3}, {NAME => 'climate'}, {NAME => 'water'}, {NAME => 'meta'}
 ```
 
-**ASI is stored on 3 digits** (`058`, not `58`). HBase compares raw bytes, not numbers. As bytes, `"9"` is greater than `"50"`, so an unpadded filter "ASI > 50" would wrongly select ASI = 9. Padded, `"009"` is correctly less than `"050"`. The filter is then:
+**ASI is stored as fixed-width text** (`058.0`, not `58`). HBase compares raw bytes, not numbers. As bytes, `"9"` is greater than `"50"`, so an unpadded filter "ASI > 50" would wrongly select ASI = 9. With a fixed width, `"009.0"` is correctly less than `"050.0"`. The filter is then:
 
 ```
-SingleColumnValueFilter('veg', 'asi', >, 'binary:050', true, true)
+SingleColumnValueFilter('veg', 'asi', >, 'binary:050.0', true, true)
 ```
 
-On test data, this byte filter returned exactly the same 178 stressed dekads as the same rule computed numerically in pandas.
+The specification stored ASI as 3 whole digits (`058`). Loading the real data showed why the decimal matters. Drâa-Tafilalet had an ASI of exactly 50.5 on 11 March 2023, which rounds to `050` (Python rounds halves to the even number), so HBase did not count it as above 50. Keeping one decimal, from `000.0` to `100.0`, keeps the fixed width and the exact value. The HBase result then matched the same rule computed numerically in pandas on every one of the 46 stressed region-seasons (section 9).
 
 ## 7. Couchbase design
 

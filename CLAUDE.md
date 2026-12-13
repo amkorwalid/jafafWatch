@@ -43,7 +43,7 @@ There is no test suite or linter. To check the pure-pandas logic without the dat
 ### HBase invariants
 
 - Row key: `REGION#YYYY-MM-DD` (`common.hbase_row_key`). Families: `veg` (VERSIONS 3), `climate`, `water` (intentionally empty), `meta`.
-- **ASI must be written zero-padded to 3 digits** through `common.asi_cell`. HBase compares bytes, so `binary:050` filters are only correct with a fixed width.
+- **ASI must be written as fixed-width text with one decimal** (`058.0`, `050.5`) through `common.asi_cell`. HBase compares bytes, so the `binary:050.0` filter is only correct with a fixed width. Don't round to whole numbers: that stored 50.5 as `050` (round-half-even) and lost a stressed dekad.
 - Missing values get no cell (sparse storage); never write `"nan"`.
 - Python uses `happybase` over Thrift on port 9090.
 
