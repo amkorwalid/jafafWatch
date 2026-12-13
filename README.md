@@ -105,7 +105,7 @@ python extract.py --ee-project YOUR_CLOUD_PROJECT
 3. Sums ERA5-Land rainfall (mm) and averages 2 m temperature (°C) per region and dekad.
 4. Caches the raw extracts as `data/raw/ee_ndvi.csv` and `data/raw/ee_era5.csv`. `python extract.py --from-cache` rebuilds the panel without calling Earth Engine again.
 
-If extraction takes too long, use `--campaigns 5` (the spec's fallback).
+A full 10-season run takes about 5 minutes. If it takes much longer, use `--campaigns 5` (the spec's fallback). Earth Engine rate limits (HTTP 429) are retried automatically.
 
 ### Region boundaries
 

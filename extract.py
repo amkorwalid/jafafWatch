@@ -149,38 +149,70 @@ def ee_regions(ee, regions: list[dict], geojson: Path | None):
     )
 
 
-def ee_to_frame(ee, fc) -> pd.DataFrame:
-    df = ee.data.computeFeatures({"expression": fc, "fileFormat": "PANDAS_DATAFRAME"})
-    return df.drop(columns=[c for c in ("geo",) if c in df.columns])
+def ee_to_frame(ee, fc, attempts: int = 6) -> pd.DataFrame:
+    """Fetch a FeatureCollection as a DataFrame, retrying when Earth Engine
+    answers 429 (too many requests or concurrent aggregations)."""
+    import time
+
+    for attempt in range(attempts):
+        try:
+            df = ee.data.computeFeatures({"expression": fc, "fileFormat": "PANDAS_DATAFRAME"})
+            return df.drop(columns=[c for c in ("geo",) if c in df.columns])
+        except ee.EEException as e:
+            if "Too many" not in str(e) or attempt == attempts - 1:
+                raise
+            wait = 10 * 2 ** attempt
+            print(f"    Earth Engine busy ({e}); retrying in {wait} s")
+            time.sleep(wait)
+    raise AssertionError("unreachable")
+
+
+def _stacked_means(ee, fc, img, scale: int) -> pd.DataFrame:
+    """Mean of every band of `img` over each region, in one aggregation.
+
+    Stacking all dates as bands of one image, rather than one reduceRegions per
+    date, keeps Earth Engine within its limit on concurrent aggregations.
+    """
+    stats = img.reduceRegions(collection=fc, reducer=ee.Reducer.mean(), scale=scale, tileScale=4)
+    bands = img.bandNames()
+    stats = stats.map(lambda f: f.select(bands.add("region_code"), None, False))
+    return ee_to_frame(ee, stats)
+
+
+def _unstack(wide: pd.DataFrame, fields: dict[str, str], key: str) -> pd.DataFrame:
+    """Columns like 'p_20151001' -> rows (region_code, key=2015-10-01, field)."""
+    long = wide.melt(id_vars="region_code", var_name="band", value_name="value")
+    parts = long["band"].str.extract(r"^(?P<prefix>[a-z]+)_(?P<day>\d{8})$")
+    long = long.join(parts).dropna(subset=["prefix"])
+    long["field"] = long["prefix"].map(fields)
+    long[key] = pd.to_datetime(long["day"], format="%Y%m%d").dt.strftime("%Y-%m-%d")
+    out = long.pivot_table(index=["region_code", key], columns="field", values="value", aggfunc="mean")
+    out = out.reset_index().rename_axis(columns=None)
+    for col in fields.values():  # a field with no value at all still gets a column
+        if col not in out.columns:
+            out[col] = float("nan")
+    return out[["region_code", key, *fields.values()]]
 
 
 def extract_ndvi(ee, fc, start: date, end: date) -> pd.DataFrame:
     """Region mean NDVI and cloudy-pixel share for each MOD13Q1 composite."""
-
-    def per_image(img):
-        ndvi = img.select("NDVI").multiply(0.0001).rename("ndvi")
-        cloudy = img.select("SummaryQA").eq(3).rename("cloudy_share")
-        stats = ndvi.addBands(cloudy).reduceRegions(
-            collection=fc, reducer=ee.Reducer.mean(), scale=1000, tileScale=4
-        )
-        day = img.date().format("YYYY-MM-dd")
-        return stats.map(
-            lambda f: ee.Feature(None, {
-                "region_code": f.get("region_code"),
-                "date": day,
-                "ndvi": f.get("ndvi"),
-                "cloudy_share": f.get("cloudy_share"),
-            })
-        )
-
+    modis = ee.ImageCollection("MODIS/061/MOD13Q1")
     frames = []
     for y0, y1 in _yearly_chunks(start, end):
         print(f"  MODIS NDVI {y0} -> {y1}")
         # The composite that starts just before 1 October still covers its
         # first days: reach back 16 days on the first chunk only.
         lo = y0 - timedelta(days=16) if y0 == start else y0
-        col = ee.ImageCollection("MODIS/061/MOD13Q1").filterDate(str(lo), str(y1))
-        frames.append(ee_to_frame(ee, col.map(per_image).flatten()))
+        col = modis.filterDate(str(lo), str(y1))
+        days = col.aggregate_array("system:time_start").getInfo()
+        bands = []
+        for ms in days:
+            img = col.filter(ee.Filter.eq("system:time_start", ms)).first()
+            tag = pd.Timestamp(ms, unit="ms").strftime("%Y%m%d")
+            bands.append(img.select("NDVI").multiply(0.0001).rename(f"ndvi_{tag}"))
+            bands.append(img.select("SummaryQA").eq(3).rename(f"cloudy_{tag}"))
+        wide = _stacked_means(ee, fc, ee.Image.cat(bands), scale=1000)
+        frames.append(_unstack(wide, {"ndvi": "ndvi", "cloudy": "cloudy_share"}, key="date"))
     return pd.concat(frames, ignore_index=True)
 
 
@@ -191,24 +223,14 @@ def extract_era5(ee, fc, start: date, end: date) -> pd.DataFrame:
     for y0, y1 in _yearly_chunks(start, end):
         print(f"  ERA5-Land {y0} -> {y1}")
         starts = dekad_starts(y0, y1)
-        bounds = list(zip(starts, starts[1:] + [y1]))
-        parts = []
-        for d0, d1 in bounds:
+        bands = []
+        for d0, d1 in zip(starts, starts[1:] + [y1]):
             window = daily.filterDate(str(d0), str(d1))
-            img = (
-                window.select("total_precipitation_sum").sum().multiply(1000).rename("precip_mm")
-                .addBands(window.select("temperature_2m").mean().subtract(273.15).rename("temp_c"))
-            )
-            stats = img.reduceRegions(collection=fc, reducer=ee.Reducer.mean(), scale=11132)
-            parts.append(stats.map(
-                lambda f, d=str(d0): ee.Feature(None, {
-                    "region_code": f.get("region_code"),
-                    "dekad_start": d,
-                    "precip_mm": f.get("precip_mm"),
-                    "temp_c": f.get("temp_c"),
-                })
-            ))
-        frames.append(ee_to_frame(ee, ee.FeatureCollection(parts).flatten()))
+            tag = d0.strftime("%Y%m%d")
+            bands.append(window.select("total_precipitation_sum").sum().multiply(1000).rename(f"p_{tag}"))
+            bands.append(window.select("temperature_2m").mean().subtract(273.15).rename(f"t_{tag}"))
+        wide = _stacked_means(ee, fc, ee.Image.cat(bands), scale=11132)
+        frames.append(_unstack(wide, {"p": "precip_mm", "t": "temp_c"}, key="dekad_start"))
     return pd.concat(frames, ignore_index=True)
 
 
