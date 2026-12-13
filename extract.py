@@ -27,6 +27,7 @@ from pathlib import Path
 import pandas as pd
 
 from common import (
+    DATA_DIR,
     PANEL_COLUMNS,
     PANEL_PATH,
     RAW_DIR,
@@ -40,12 +41,15 @@ ERA5_CACHE = RAW_DIR / "ee_era5.csv"
 FAO_DIR = RAW_DIR / "fao_asis"
 FAO_REGION_MAP = FAO_DIR / "region_map.csv"
 
-# Default boundaries: geoBoundaries ADM1 in the Earth Engine catalog. Check that
-# it returns all 12 post-2015 regions; otherwise point EE_REGIONS_ASSET at an
-# asset of your own, or pass --regions-geojson.
-DEFAULT_REGIONS_ASSET = "WM/geoLab/geoBoundaries/600/ADM1"
-DEFAULT_REGIONS_FILTER = ("shapeGroup", "MAR")
-DEFAULT_REGIONS_NAME_PROP = "shapeName"
+# Region boundaries. The catalog sets in Earth Engine (FAO GAUL, geoBoundaries)
+# do not hold the 12 regions: they split the two southern regions off as
+# "Western Sahara". The default is therefore data/regions.geojson, built by
+# scripts/make_regions_geojson.py from OpenStreetMap-derived data.
+# To use an Earth Engine asset instead, set EE_REGIONS_ASSET, the property
+# holding the region name (EE_REGIONS_NAME_PROP) and optionally a filter
+# EE_REGIONS_FILTER=property=value (e.g. shapeGroup=MAR).
+DEFAULT_REGIONS_GEOJSON = DATA_DIR / "regions.geojson"
+GEOJSON_NAME_PROP = "code"
 
 # A dekad is "cloudy" when more than this share of the region's MODIS pixels
 # are flagged cloudy (SummaryQA == 3).
@@ -55,10 +59,12 @@ CLOUDY_SHARE = 0.5
 # Keys are normalised with norm(); add to this when a source does not match.
 ALIASES = {
     "tangertetouanalhoceima": "TTA",
+    "tangiertetouanalhoceima": "TTA",
     "oriental": "ORI",
     "loriental": "ORI",
     "lorientale": "ORI",
     "fesmeknes": "FME",
+    "fezmeknes": "FME",
     "rabatsalekenitra": "RSK",
     "benimellalkhenifra": "BMK",
     "casablancasettat": "CAS",
@@ -96,18 +102,29 @@ def build_name_index(regions: list[dict], extra: dict[str, str] | None = None) -
 # --------------------------------------------------------------------------
 
 def ee_regions(ee, regions: list[dict], geojson: Path | None):
-    """FeatureCollection of the 12 regions, each with a `region_code` property."""
-    name_prop = os.environ.get("EE_REGIONS_NAME_PROP", DEFAULT_REGIONS_NAME_PROP)
-    if geojson:
+    """FeatureCollection of the 12 regions, each with a `region_code` property.
+
+    Source, in order: --regions-geojson, then EE_REGIONS_ASSET, then
+    data/regions.geojson.
+    """
+    asset = os.environ.get("EE_REGIONS_ASSET")
+    if geojson or not asset:
         import json
 
-        with geojson.open(encoding="utf-8") as f:
+        path = geojson or DEFAULT_REGIONS_GEOJSON
+        if not path.exists():
+            sys.exit(f"{path} not found: build it with scripts/make_regions_geojson.py (see README).")
+        with path.open(encoding="utf-8") as f:
             fc = ee.FeatureCollection(json.load(f))
+        name_prop = os.environ.get("EE_REGIONS_NAME_PROP", GEOJSON_NAME_PROP)
+        print(f"  regions from {path.name}")
     else:
-        fc = ee.FeatureCollection(os.environ.get("EE_REGIONS_ASSET", DEFAULT_REGIONS_ASSET))
-        prop, value = DEFAULT_REGIONS_FILTER
-        if os.environ.get("EE_REGIONS_FILTER", "1") != "0":
+        fc = ee.FeatureCollection(asset)
+        if os.environ.get("EE_REGIONS_FILTER"):
+            prop, value = os.environ["EE_REGIONS_FILTER"].split("=", 1)
             fc = fc.filter(ee.Filter.eq(prop, value))
+        name_prop = os.environ.get("EE_REGIONS_NAME_PROP", "shapeName")
+        print(f"  regions from Earth Engine asset {asset}")
 
     names = fc.aggregate_array(name_prop).getInfo()
     index = build_name_index(regions)
@@ -307,7 +324,7 @@ def main() -> None:
     parser.add_argument("--campaigns", type=int, default=10, help="number of seasons from 2015-2016 (default 10)")
     parser.add_argument("--from-cache", action="store_true", help="skip Earth Engine; reuse data/raw/ee_*.csv")
     parser.add_argument("--ee-project", default=os.environ.get("EE_PROJECT"), help="Google Cloud project for Earth Engine")
-    parser.add_argument("--regions-geojson", type=Path, help="local GeoJSON of the 12 regions instead of the EE asset")
+    parser.add_argument("--regions-geojson", type=Path, help="GeoJSON of the 12 regions (default: data/regions.geojson)")
     parser.add_argument("--out", type=Path, default=PANEL_PATH)
     args = parser.parse_args()
 

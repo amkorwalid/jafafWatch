@@ -30,6 +30,7 @@ A region is **stressed** when its ASI (Agricultural Stress Index) is above 50%, 
 | `warning.py` | Answers the early drought warning by querying both databases |
 | `common.py` | Shared constants: panel fields, the stress threshold, dates, connection settings |
 | `data/regions.json` | The 12 region profiles (Couchbase `regions` documents) |
+| `data/regions.geojson` | The 12 region boundaries used for the Earth Engine averages, built by `scripts/make_regions_geojson.py` |
 | `hbase/` | `create_table.hbase` and the CRUD tests `queries.hbase` (H1–H10) |
 | `couchbase/` | `init.sh` (cluster, bucket, scope, collections, indexes) and the CRUD tests `queries.sqlpp` (C1–C12) |
 | `docker-compose.yml` | Both databases, started with one command |
@@ -99,12 +100,33 @@ python extract.py --ee-project YOUR_CLOUD_PROJECT
 
 `extract.py`:
 
-1. Loads the 12 region boundaries. The default is geoBoundaries ADM1 from the Earth Engine catalog (`WM/geoLab/geoBoundaries/600/ADM1`, country `MAR`). The script stops and lists the names it found if it cannot match all 12 regions. In that case, add the spelling to `ALIASES` in `extract.py`, set `EE_REGIONS_ASSET` (and `EE_REGIONS_NAME_PROP`) to another asset, or pass `--regions-geojson path/to/regions.geojson`.
+1. Loads the 12 region boundaries from `data/regions.geojson` (see [Region boundaries](#region-boundaries)). The script stops and lists the names it found if a boundary source doesn't match all 12 regions.
 2. Averages MODIS MOD13Q1 NDVI per region for each 16-day composite, along with the share of cloudy pixels.
 3. Sums ERA5-Land rainfall (mm) and averages 2 m temperature (°C) per region and dekad.
 4. Caches the raw extracts as `data/raw/ee_ndvi.csv` and `data/raw/ee_era5.csv`. `python extract.py --from-cache` rebuilds the panel without calling Earth Engine again.
 
 If extraction takes too long, use `--campaigns 5` (the spec's fallback).
+
+### Region boundaries
+
+The boundary sets in the Earth Engine catalog don't contain Morocco's 12 regions. They follow the UN's treatment of Western Sahara:
+
+| Dataset | Morocco |
+| --- | --- |
+| geoBoundaries ADM1 | 11 regions; Laâyoune-Sakia El Hamra cut short, Dakhla-Oued Ed-Dahab missing |
+| FAO GAUL 2015 | The 15 regions from before 2015 |
+| FAO GAUL 2024 / 2025 | The 10 northern regions; the south is one "Western Sahara" unit |
+
+The team chose to keep the 12 official regions. `data/regions.geojson` is built from the [`morocco-map`](https://github.com/yousfiSaad/morocco-map) TopoJSON: 12 regions with ISO 3166-2 ids, derived from OpenStreetMap, under the ODbL licence. To rebuild it:
+
+```bash
+curl -L -o regions.topo.json https://cdn.jsdelivr.net/npm/morocco-map@1.3.0/data/regions.json
+python scripts/make_regions_geojson.py regions.topo.json
+```
+
+To use an Earth Engine asset instead, set `EE_REGIONS_ASSET`, `EE_REGIONS_NAME_PROP` (the property with the region name) and optionally `EE_REGIONS_FILTER=property=value`.
+
+FAO ASIS publishes ASI and VHI on its GAUL units, so it has no values for Laâyoune-Sakia El Hamra and Dakhla-Oued Ed-Dahab. Those two regions keep NDVI, rainfall and temperature, but their ASI and VHI stay empty, and their rows are flagged `gap`. Both are desert regions with very little cropland, so they matter little for a crop-stress warning. The report should still state this limitation.
 
 ### FAO ASIS (ASI and VHI)
 
@@ -179,7 +201,7 @@ Environment variables, all optional:
 | Variable | Default |
 | --- | --- |
 | `EE_PROJECT` | (none; or pass `--ee-project`) |
-| `EE_REGIONS_ASSET`, `EE_REGIONS_NAME_PROP` | `WM/geoLab/geoBoundaries/600/ADM1`, `shapeName` |
+| `EE_REGIONS_ASSET`, `EE_REGIONS_NAME_PROP`, `EE_REGIONS_FILTER` | (none: `data/regions.geojson` is used), `shapeName`, (none) |
 | `HBASE_HOST`, `HBASE_THRIFT_PORT`, `HBASE_TABLE` | `localhost`, `9090`, `agri_indicators` |
 | `CB_CONNSTR`, `CB_USERNAME`, `CB_PASSWORD` | `couchbase://localhost`, `Administrator`, `password` |
 | `CB_BUCKET`, `CB_SCOPE` | `agri`, `monitor` |
@@ -197,3 +219,4 @@ Environment variables, all optional:
 - Amkor, Rahmouni, Tayoubi. *Projet NoSQL — Morocco Drought & Harvest Monitor*, 26 November 2026.
 - Hamed, D. (2026). *Leveraging Non-traditional Data for Macroeconomic Nowcasting: The Case of Morocco*. IMF Working Paper WP/26/108.
 - MODIS MOD13Q1 v6.1, ERA5-Land (ECMWF), FAO GIEWS ASIS.
+- Region boundaries: [`morocco-map`](https://github.com/yousfiSaad/morocco-map) by Yousfi Saad, © OpenStreetMap contributors, ODbL 1.0.
