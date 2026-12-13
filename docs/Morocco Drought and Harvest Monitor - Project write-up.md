@@ -166,6 +166,31 @@ The three driest seasons are 2021–22 (197 mm), 2022–23 (206 mm) and 2015–1
 
 **A finding on the drought flag (query C9).** The specification flags a season as a drought when its peak ASI from **October to June** is above 50%. On the real data, that rule flags 64 of 100 region-seasons, including 7 regions in the wet season 2020–21. The reason is that ASI often goes above 50% in October, at sowing, before the rains settle. Measuring the peak from **January to June** instead flags 50 region-seasons. It removes the false alarms in wet seasons (2020–21: 7 → 0, 2018–19: 2 → 0, 2017–18: 5 → 2) and keeps every drought season (2015–16: 7, 2021–22: 9, 2022–23: 10, 2023–24: 9, 2024–25: 9). **The team adopted January–June.** `asi_max` in the season documents now covers January to June, and the CRUD queries are unchanged.
 
+### 3.7 Region profiles
+
+Each region has a profile document in Couchbase (section 7) with its climate zone, main crops and irrigated share. The first two fields are measured from satellite maps by `scripts/region_profiles.py`, which also writes the measurements to `data/region_profiles.csv`.
+
+- **Climate zone:** the UNEP aridity class of the region's median **aridity index** (rainfall divided by potential evapotranspiration, 1970–2000), from the Global Aridity Index v3. The classes are hyper-arid (below 0.05), arid (0.05–0.20), semi-arid (0.20–0.50), dry sub-humid (0.50–0.65) and humid.
+- **Irrigated share:** irrigated cropland divided by all cropland, from the USGS GFSAD1000 cropland map (nominal 2010, 1 km), which separates irrigated from rainfed cropland. Nationally it gives 15% irrigated. Where the map finds less than 500 km² of cropland, the share is left empty: at 1 km it misses the small oasis plots that make up most farming in the Saharan regions.
+- **Main crops** are written by hand. No satellite map covers olives, citrus, dates or the other tree crops. Cereals is the exception: it is listed for the regions that hold at least 5% of Morocco's winter cereal area in ESA WorldCereal 2021 (10 m). WorldCereal maps 4.4 Mha of winter cereals in Morocco. Five regions hold 94% of it, and they are the ones listed below. The other regions grow some cereals too, but cereals do not define their farming.
+
+| Region | Aridity index | Climate zone | Irrigated share | Share of national cereals | Main crops |
+| --- | --- | --- | --- | --- | --- |
+| Tanger-Tétouan-Al Hoceïma | 0.45 | semi-arid | 9% | 1.5% | olives, berries, legumes |
+| L'Oriental | 0.13 | arid | 21% | 1.0% | olives, citrus |
+| Fès-Meknès | 0.23 | semi-arid | 12% | 12.8% | cereals, olives, fruit trees |
+| Rabat-Salé-Kénitra | 0.30 | semi-arid | 7% | 13.5% | cereals, sugar crops, citrus, berries |
+| Béni Mellal-Khénifra | 0.24 | semi-arid | 16% | 17.2% | cereals, sugar beet, olives |
+| Casablanca-Settat | 0.21 | semi-arid | 13% | 23.9% | cereals, legumes, sugar beet |
+| Marrakech-Safi | 0.17 | arid | 26% | 27.1% | cereals, olives |
+| Drâa-Tafilalet | 0.05 | arid | 39% | 0.5% | date palms, alfalfa, apples |
+| Souss-Massa | 0.09 | arid | 48% | 2.1% | citrus, early vegetables, date palms |
+| Guelmim-Oued Noun | 0.03 | hyper-arid | — | 0.5% | date palms, cactus pear |
+| Laâyoune-Sakia El Hamra | 0.01 | hyper-arid | — | 0% | livestock grazing |
+| Dakhla-Oued Ed-Dahab | 0.01 | hyper-arid | — | 0% | greenhouse tomatoes, melons |
+
+Two things follow for the warning. The five cereal regions are all semi-arid or arid and mostly rainfed (7–26% irrigated), so their crops depend on the rain of the current season: they are the regions where an early ASI signal matters most for the harvest. The regions with the most irrigation, Souss-Massa and Drâa-Tafilalet, grow tree crops and vegetables that draw on dams and groundwater, so a stressed ASI there says more about rangeland and rainfed patches than about their main production.
+
 ## 4. Architecture
 
 One Python script turns the sources into a single table. Every dekad row goes into HBase. The same rows, summarised per season, go into Couchbase. The drought warning then queries both databases.
@@ -376,6 +401,7 @@ Only Tanger-Tétouan-Al Hoceïma escaped stress that season.
 - **FAO data on old regions.** ASI and VHI come per pre-2015 region and are spread onto the new regions by cropland weights, which assumes stress is even within each old region. The cropland map (MODIS, 500 m) also misses small oases, which matters for Drâa-Tafilalet and Guelmim-Oued Noun.
 - **Early-season ASI.** ASI is often above 50% in October, before the rains settle, so a season-wide peak overstates drought (section 3.6).
 - **Southern regions without ASI and VHI.** FAO ASIS has no values for Laâyoune-Sakia El Hamra or Dakhla-Oued Ed-Dahab (section 3.2), so the warning cannot flag them. Both have very little cropland.
+- **Region profiles.** Irrigated shares come from a cropland map from around 2010 at 1 km. It misses small plots, so it likely understates irrigation in the oasis regions (Drâa-Tafilalet, Souss-Massa), and it predates recent irrigation projects. The crops other than cereals are written by hand, not measured.
 - **Boundaries from OpenStreetMap.** The 12 region outlines come from volunteer-mapped data, not an official Moroccan source. They are checked against known cities, not against official surveys.
 - **Regional averages hide detail.** One number per region mixes cropland with mountains and desert, especially in large regions like Drâa-Tafilalet. NDVI is not masked to cropland; ASI and VHI already focus on cropland.
 - **Cloud flag.** Averaged over a whole region, cloud never covered more than half of the pixels, so no row is flagged `cloudy`. A lower threshold or a pixel-level mask would be more sensitive.
@@ -406,6 +432,7 @@ The repository README gives the full steps.
 | Earth Engine extraction (NDVI, rainfall, temperature), 10 seasons | Done |
 | FAO ASIS data (ASI, VHI), mapped to the 12 regions | Done |
 | Final panel (`agri_panel.csv`, 4,320 rows) | Done |
+| Region profiles: climate zone, irrigated share and cereals measured; other crops by hand | Done |
 | Window for `asi_max`: January–June adopted | Done |
 | Real data loaded into HBase (4,320 rows) and Couchbase (12 + 120 documents), checked against the CSV | Done |
 | 22 screenshots on the real data | To do |
@@ -421,4 +448,7 @@ Stretch goals, cheapest first: season ranking (C6, C8; no new data needed), rain
 - Muñoz Sabater, J. ERA5-Land reanalysis. Copernicus Climate Change Service (C3S), ECMWF.
 - © FAO - Agricultural Stress Index System (ASIS), https://www.fao.org/giews/earthobservation/, accessed 13 December 2026. CC BY 4.0.
 - Friedl, M., Sulla-Menashe, D. MODIS/Terra+Aqua Land Cover Type Yearly L3 Global 500 m (MCD12Q1), Version 6.1. NASA LP DAAC.
+- Teluguntla, P., Thenkabail, P. S., et al. Global Food Security Support Analysis Data at nominal 1 km (GFSAD1km). USGS; Earth Engine asset `USGS/GFSAD1000_V1`.
+- Zomer, R. J., Xu, J., Trabucco, A. (2022). Version 3 of the Global Aridity Index and Potential Evapotranspiration Database. *Scientific Data* 9, 409.
+- Van Tricht, K., et al. (2023). WorldCereal: a dynamic open-source system for global-scale, seasonal, and reproducible crop and irrigation mapping. *Earth System Science Data* 15, 5491–5515.
 - Yousfi, S. *morocco-map*: TopoJSON of Morocco's regions. © OpenStreetMap contributors, ODbL 1.0. https://github.com/yousfiSaad/morocco-map
