@@ -1,0 +1,5 @@
+earthengine-api
+pandas
+numpy
+happybase
+couchbase

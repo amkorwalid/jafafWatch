@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Data: raw extracts and generated panels are rebuilt by the scripts
+data/raw/*
+!data/raw/fao_asis/
+data/raw/fao_asis/*
+!data/raw/fao_asis/.gitkeep
+data/agri_panel_sample.csv
+
+# Outputs
+outputs/*
+!outputs/.gitkeep
+
+# Local settings
+.env
+.claude/settings.local.json
