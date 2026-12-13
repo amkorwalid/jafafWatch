@@ -20,7 +20,7 @@ import pandas as pd
 from common import PANEL_COLUMNS, SAMPLE_PANEL_PATH, campaign_bounds, campaign_of, dekad_starts, load_regions
 
 # Rough wetness of each climate zone: scales rain and greenness.
-ZONE_WETNESS = {"sub-humid": 1.0, "semi-arid": 0.6, "arid": 0.3, "saharan": 0.1}
+ZONE_WETNESS = {"humid": 1.0, "dry sub-humid": 1.0, "semi-arid": 0.6, "arid": 0.3, "hyper-arid": 0.1}  # UNEP aridity classes
 
 
 def main() -> None:

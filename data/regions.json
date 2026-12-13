@@ -1,14 +1,14 @@
 [
-  {"type": "region", "code": "TTA", "iso": "MA-01", "name": "Tanger-Tétouan-Al Hoceïma", "climate_zone": "sub-humid", "main_crops": ["cereals", "olives", "legumes"], "irrigated_share": null},
-  {"type": "region", "code": "ORI", "iso": "MA-02", "name": "L'Oriental", "climate_zone": "semi-arid", "main_crops": ["cereals", "olives", "citrus"], "irrigated_share": null},
-  {"type": "region", "code": "FME", "iso": "MA-03", "name": "Fès-Meknès", "climate_zone": "sub-humid", "main_crops": ["cereals", "olives", "fruit trees"], "irrigated_share": null},
-  {"type": "region", "code": "RSK", "iso": "MA-04", "name": "Rabat-Salé-Kénitra", "climate_zone": "sub-humid", "main_crops": ["cereals", "sugar beet", "citrus", "berries"], "irrigated_share": null},
-  {"type": "region", "code": "BMK", "iso": "MA-05", "name": "Béni Mellal-Khénifra", "climate_zone": "semi-arid", "main_crops": ["cereals", "sugar beet", "olives"], "irrigated_share": null},
-  {"type": "region", "code": "CAS", "iso": "MA-06", "name": "Casablanca-Settat", "climate_zone": "semi-arid", "main_crops": ["cereals", "legumes", "sugar beet"], "irrigated_share": null},
-  {"type": "region", "code": "MSA", "iso": "MA-07", "name": "Marrakech-Safi", "climate_zone": "semi-arid", "main_crops": ["cereals", "olives"], "irrigated_share": null},
-  {"type": "region", "code": "DRA", "iso": "MA-08", "name": "Drâa-Tafilalet", "climate_zone": "arid", "main_crops": ["date palms", "alfalfa"], "irrigated_share": null},
-  {"type": "region", "code": "SOU", "iso": "MA-09", "name": "Souss-Massa", "climate_zone": "arid", "main_crops": ["citrus", "early vegetables", "argan"], "irrigated_share": null},
-  {"type": "region", "code": "GON", "iso": "MA-10", "name": "Guelmim-Oued Noun", "climate_zone": "arid", "main_crops": ["date palms", "cactus pear"], "irrigated_share": null},
-  {"type": "region", "code": "LSH", "iso": "MA-11", "name": "Laâyoune-Sakia El Hamra", "climate_zone": "saharan", "main_crops": ["livestock grazing"], "irrigated_share": null},
-  {"type": "region", "code": "DOD", "iso": "MA-12", "name": "Dakhla-Oued Ed-Dahab", "climate_zone": "saharan", "main_crops": ["greenhouse vegetables"], "irrigated_share": null}
+  {"type": "region", "code": "TTA", "iso": "MA-01", "name": "Tanger-Tétouan-Al Hoceïma", "climate_zone": "semi-arid", "main_crops": ["cereals", "olives", "legumes"], "irrigated_share": 0.09},
+  {"type": "region", "code": "ORI", "iso": "MA-02", "name": "L'Oriental", "climate_zone": "arid", "main_crops": ["cereals", "olives", "citrus"], "irrigated_share": 0.21},
+  {"type": "region", "code": "FME", "iso": "MA-03", "name": "Fès-Meknès", "climate_zone": "semi-arid", "main_crops": ["cereals", "olives", "fruit trees"], "irrigated_share": 0.12},
+  {"type": "region", "code": "RSK", "iso": "MA-04", "name": "Rabat-Salé-Kénitra", "climate_zone": "semi-arid", "main_crops": ["cereals", "sugar beet", "citrus", "berries"], "irrigated_share": 0.07},
+  {"type": "region", "code": "BMK", "iso": "MA-05", "name": "Béni Mellal-Khénifra", "climate_zone": "semi-arid", "main_crops": ["cereals", "sugar beet", "olives"], "irrigated_share": 0.16},
+  {"type": "region", "code": "CAS", "iso": "MA-06", "name": "Casablanca-Settat", "climate_zone": "semi-arid", "main_crops": ["cereals", "legumes", "sugar beet"], "irrigated_share": 0.13},
+  {"type": "region", "code": "MSA", "iso": "MA-07", "name": "Marrakech-Safi", "climate_zone": "arid", "main_crops": ["cereals", "olives"], "irrigated_share": 0.26},
+  {"type": "region", "code": "DRA", "iso": "MA-08", "name": "Drâa-Tafilalet", "climate_zone": "arid", "main_crops": ["date palms", "alfalfa"], "irrigated_share": 0.39},
+  {"type": "region", "code": "SOU", "iso": "MA-09", "name": "Souss-Massa", "climate_zone": "arid", "main_crops": ["citrus", "early vegetables", "argan"], "irrigated_share": 0.48},
+  {"type": "region", "code": "GON", "iso": "MA-10", "name": "Guelmim-Oued Noun", "climate_zone": "hyper-arid", "main_crops": ["date palms", "cactus pear"], "irrigated_share": null},
+  {"type": "region", "code": "LSH", "iso": "MA-11", "name": "Laâyoune-Sakia El Hamra", "climate_zone": "hyper-arid", "main_crops": ["livestock grazing"], "irrigated_share": null},
+  {"type": "region", "code": "DOD", "iso": "MA-12", "name": "Dakhla-Oued Ed-Dahab", "climate_zone": "hyper-arid", "main_crops": ["greenhouse vegetables"], "irrigated_share": null}
 ]

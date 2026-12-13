@@ -29,7 +29,7 @@ A region is **stressed** when its ASI (Agricultural Stress Index) is above 50%, 
 | `load.py` | Writes every panel row to HBase (in batches of 500) and upserts the region profiles and season summaries into Couchbase |
 | `warning.py` | Answers the early drought warning by querying both databases |
 | `common.py` | Shared constants: panel fields, the stress threshold, dates, connection settings |
-| `data/regions.json` | The 12 region profiles (Couchbase `regions` documents) |
+| `data/regions.json` | The 12 region profiles (Couchbase `regions` documents); climate zone and irrigated share measured by `scripts/region_profiles.py`, which writes its evidence to `data/region_profiles.csv` |
 | `data/regions.geojson` | The 12 region boundaries used for the Earth Engine averages, built by `scripts/make_regions_geojson.py` |
 | `hbase/` | `create_table.hbase` and the CRUD tests `queries.hbase` (H1–H10) |
 | `couchbase/` | `init.sh` (cluster, bucket, scope, collections, indexes) and the CRUD tests `queries.sqlpp` (C1–C12) |
@@ -148,6 +148,20 @@ The ASIS data is © FAO - Agricultural Stress Index System (ASIS), CC BY 4.0.
 
 You can also add your own tables to `data/raw/fao_asis/`, as CSVs with columns `region` (name or code), `date`, `asi` and/or `vhi`. `extract.py` reads every CSV in that folder and averages rows for the same region and dekad.
 
+### Region profiles
+
+`data/regions.json` holds the 12 profiles loaded into the Couchbase `regions` collection. Two fields are measured from satellite maps in Earth Engine:
+
+```bash
+python scripts/region_profiles.py --ee-project <project>   # updates data/regions.json, writes data/region_profiles.csv
+```
+
+- `climate_zone`: UNEP aridity class of the region's median aridity index (Global Aridity Index v3).
+- `irrigated_share`: irrigated / all cropland in USGS GFSAD1000 (about 2010, 1 km). It is `null` where the map finds less than 500 km² of cropland (Guelmim-Oued Noun and the two Saharan regions), because it misses small oasis plots there.
+- `main_crops` is written by hand, and the script leaves it alone.
+
+After changing the profiles, run `python load.py --skip-hbase` and then `python warning.py`: the load rewrites the season documents with `drought_flag: false`, and the warning sets the flags again.
+
 ### The panel
 
 `data/agri_panel.csv` has one row per region per dekad, with these 9 fields: `region_code, region_name, dekad_start, ndvi, asi, vhi, precip_mm, temp_c, quality_flag`. Rows are never dropped. `quality_flag` is:
@@ -242,5 +256,6 @@ Environment variables, all optional:
 - Amkor, Rahmouni, Tayoubi. *Projet NoSQL — Morocco Drought & Harvest Monitor*, 26 November 2026.
 - Hamed, D. (2026). *Leveraging Non-traditional Data for Macroeconomic Nowcasting: The Case of Morocco*. IMF Working Paper WP/26/108.
 - MODIS MOD13Q1 v6.1, ERA5-Land (ECMWF), MODIS MCD12Q1 (cropland weights).
+- Region profiles: USGS GFSAD1000 (irrigated cropland), Global Aridity Index v3 (Zomer, Xu & Trabucco 2022), ESA WorldCereal 2021 (winter cereals).
 - © FAO - Agricultural Stress Index System (ASIS), https://www.fao.org/giews/earthobservation/, accessed 13 December 2026. CC BY 4.0.
 - Region boundaries: [`morocco-map`](https://github.com/yousfiSaad/morocco-map) by Yousfi Saad, © OpenStreetMap contributors, ODbL 1.0.
