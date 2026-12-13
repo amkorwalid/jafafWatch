@@ -37,6 +37,7 @@ There is no test suite or linter. To check the pure-pandas logic without the dat
 - **FAO ASIS:** `scripts/fao_asis_to_tidy.py` downloads FAO's public Morocco CSVs (Latin-1, the VHI file repeats every row, and VHI is on a 0–1 scale). It maps the 15 pre-2015 GAUL units to the 12 regions with the cropland weights in `data/fao_region_weights.csv`, and leaves a value empty when less than 50% of the region's weight has data. ASI/VHI are missing off-season (May–Oct) by design. FAO's GCS bucket and the `projects/UNFAO/ASIS` Earth Engine assets need access granted by FAO: don't use them.
 - **Earth Engine requests:** stack all dates of a campaign as bands of one image and run a single `reduceRegions` (`_stacked_means`). One `reduceRegions` per date hits HTTP 429 "Too many concurrent aggregations".
 - **Region matching:** boundary files and FAO tables spell names differently. `extract.norm` plus `ALIASES` maps them to the codes in `data/regions.json`. FAO units can also be mapped with `data/raw/fao_asis/region_map.csv`. A source that doesn't match all 12 regions makes the script stop with an error rather than load partial data.
+- **`asi_max` window = January–June** (`load.ASI_MAX_MONTHS`, matching the dashboard's default `FLAG_WINDOWS` entry). The team changed it from the spec's October–June because ASI is high at sowing; keep the two in step.
 - **"Stressed" = ASI > 50** (`ASI_STRESS_THRESHOLD`). It is used by HBase H7 and `warning.STRESS_FILTER`, and by Couchbase C9.
 
 ### HBase invariants

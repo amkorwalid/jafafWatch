@@ -32,9 +32,9 @@ RAIN_MONTHS = [10, 11, 12, 1, 2, 3]
 WARNING_MONTHS = [1, 2, 3]
 
 # Window over which a season's peak ASI (asi_max) is taken for the drought flag.
-FLAG_WINDOWS = {
-    "October–June (specification)": SEASON_MONTHS,
-    "January–June": [1, 2, 3, 4, 5, 6],
+FLAG_WINDOWS = {  # the first entry is the default, and matches load.py
+    "January–June (adopted)": [1, 2, 3, 4, 5, 6],
+    "October–June (original specification)": SEASON_MONTHS,
 }
 
 

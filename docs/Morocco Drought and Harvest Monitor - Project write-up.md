@@ -164,7 +164,7 @@ The three driest seasons are 2021–22 (197 mm), 2022–23 (206 mm) and 2015–1
 - **Regions differ.** Tanger-Tétouan-Al Hoceïma, the wettest region, shows January–March stress in only 1 of the 10 seasons. Marrakech-Safi shows it in 6, and most other regions in 5.
 - **Stress is usually there from the start of the window.** In 40 of the 46 region-seasons with stress from January to March, the first stressed dekad is 1 January. The warning therefore comes about 19 weeks before a mid-May harvest.
 
-**A finding on the drought flag (query C9).** The specification flags a season as a drought when its peak ASI from **October to June** is above 50%. On the real data, that rule flags 64 of 100 region-seasons, including 7 regions in the wet season 2020–21. The reason is that ASI often goes above 50% in October, at sowing, before the rains settle. Measuring the peak from **January to June** instead flags 50 region-seasons. It removes the false alarms in wet seasons (2020–21: 7 → 0, 2018–19: 2 → 0, 2017–18: 5 → 2) and keeps every drought season (2015–16: 7, 2021–22: 9, 2022–23: 10, 2023–24: 9, 2024–25: 9). The team should decide whether to change the window of `asi_max` in the season documents. The CRUD queries stay the same either way.
+**A finding on the drought flag (query C9).** The specification flags a season as a drought when its peak ASI from **October to June** is above 50%. On the real data, that rule flags 64 of 100 region-seasons, including 7 regions in the wet season 2020–21. The reason is that ASI often goes above 50% in October, at sowing, before the rains settle. Measuring the peak from **January to June** instead flags 50 region-seasons. It removes the false alarms in wet seasons (2020–21: 7 → 0, 2018–19: 2 → 0, 2017–18: 5 → 2) and keeps every drought season (2015–16: 7, 2021–22: 9, 2022–23: 10, 2023–24: 9, 2024–25: 9). **The team adopted January–June.** `asi_max` in the season documents now covers January to June, and the CRUD queries are unchanged.
 
 ## 4. Architecture
 
@@ -244,7 +244,7 @@ Bucket `agri`, scope `monitor`, two collections:
 | Collection | Documents | Key | Content |
 | --- | --- | --- | --- |
 | regions | 12 | `region::SOU` | name, ISO code, climate zone, main crops, irrigated share |
-| seasons | 120 | `season::SOU::2024-2025` | Oct–Mar rainfall, NDVI peak and its dekad, ASI max (Oct–Jun), drought flag |
+| seasons | 120 | `season::SOU::2024-2025` | Oct–Mar rainfall, NDVI peak and its dekad (Oct–Jun), ASI max (Jan–Jun), drought flag |
 
 ```json
 {

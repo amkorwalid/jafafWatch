@@ -47,6 +47,10 @@ HBASE_COLUMNS = {
 
 SEASON_MONTHS = {10, 11, 12, 1, 2, 3, 4, 5, 6}  # October to June
 RAIN_MONTHS = {10, 11, 12, 1, 2, 3}  # October to March
+# Peak ASI (asi_max, and so the C9 drought flag) is taken from January to June.
+# October-December is left out: ASI often exceeds 50 at sowing, before the rains
+# settle, which flagged wet seasons as droughts (write-up, section 3.6).
+ASI_MAX_MONTHS = {1, 2, 3, 4, 5, 6}
 
 
 def _missing(v) -> bool:
@@ -121,7 +125,7 @@ def season_documents(panel: pd.DataFrame) -> dict[str, dict]:
             "rain_oct_mar_mm": _clean(round(rain.sum(min_count=1), 1)),
             "ndvi_peak": None if peak is None else _clean(peak["ndvi"]),
             "ndvi_peak_dekad": None if peak is None else peak["dekad_start"],
-            "asi_max": _clean(g["asi"].max()),
+            "asi_max": _clean(g.loc[g["month"].isin(ASI_MAX_MONTHS), "asi"].max()),
             "drought_flag": False,
         }
     return docs

@@ -176,9 +176,9 @@ python load.py
 | Collection | Key | Content |
 | --- | --- | --- |
 | `regions` | `region::SOU` | name, climate zone, main crops, irrigated share |
-| `seasons` | `season::SOU::2024-2025` | rainfall Oct–Mar, NDVI peak and its dekad, ASI max (Oct–Jun), drought flag |
+| `seasons` | `season::SOU::2024-2025` | rainfall Oct–Mar, NDVI peak and its dekad (Oct–Jun), ASI max (Jan–Jun), drought flag |
 
-A season (campaign) runs from 1 October to 30 September. The season documents summarise October to June. `drought_flag` is loaded as `false`; query C9 sets it to `true` where `asi_max > 50`.
+A season (campaign) runs from 1 October to 30 September. The season documents summarise October to June, except `asi_max`, which is taken from **January to June**. The specification used October–June, but ASI is often above 50% at sowing in October, which flagged wet seasons as droughts. The team adopted January–June (write-up, section 3.6). `drought_flag` is loaded as `false`; query C9 sets it to `true` where `asi_max > 50`.
 
 ## CRUD tests (H1–H10, C1–C12)
 

@@ -64,8 +64,8 @@ with st.sidebar:
     flag_window = st.selectbox(
         "Drought-season window for peak ASI", list(data.FLAG_WINDOWS),
         help="A season is flagged as a drought when its peak ASI over this window is above 50%. "
-             "The specification uses October–June; the write-up (section 3.6) shows January–June "
-             "avoids false alarms from high ASI at sowing.")
+             "The project uses January–June (as load.py does); the original specification used October–June, "
+             "which also catches high ASI at sowing (write-up, section 3.6).")
     harvest = st.date_input("Assumed harvest start", value=date(2025, 5, 15), format="DD/MM/YYYY",
                             help="Only the day and month are used, to count weeks of warning.")
     harvest_mmdd = harvest.strftime("%m-%d")
