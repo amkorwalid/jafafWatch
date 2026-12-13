@@ -1,0 +1,52 @@
+# HBase CRUD tests H1-H10 (HBase Shell). Run them one at a time in
+#   docker compose exec hbase hbase shell
+# and take a screenshot of each result for the report.
+#
+# Draft queries written from the MVP specification: check the numbering and
+# wording against the team's project document before the screenshots.
+# Test writes use the row key TST#2025-02-11 so the loaded data stays clean;
+# H10 removes it again.
+
+# ---------------------------------------------------------------- Create
+# H1 - insert one dekad row (one put per cell)
+put 'agri_indicators', 'TST#2025-02-11', 'veg:ndvi', '0.41'
+put 'agri_indicators', 'TST#2025-02-11', 'veg:asi', '058'
+put 'agri_indicators', 'TST#2025-02-11', 'veg:vhi', '32'
+put 'agri_indicators', 'TST#2025-02-11', 'climate:precip_mm', '12.5'
+put 'agri_indicators', 'TST#2025-02-11', 'climate:temp_c', '16.8'
+put 'agri_indicators', 'TST#2025-02-11', 'meta:quality_flag', 'ok'
+
+# H2 - write into the empty `water` family: a new column, no schema change
+put 'agri_indicators', 'TST#2025-02-11', 'water:gws_mm', '-12.5'
+
+# ---------------------------------------------------------------- Read
+# H3 - one row by key
+get 'agri_indicators', 'SOU#2025-02-11'
+
+# H4 - one column family of one row
+get 'agri_indicators', 'SOU#2025-02-11', {COLUMN => 'climate'}
+
+# H5 - range scan: Souss-Massa from January to March 2025 (stop row is exclusive)
+scan 'agri_indicators', {STARTROW => 'SOU#2025-01-01', STOPROW => 'SOU#2025-04-01'}
+
+# H6 - count all rows (expect 4,320 with 10 seasons, plus the test row)
+count 'agri_indicators', INTERVAL => 1000
+
+# H7 - dekads where ASI > 50 % (ASI is stored on 3 digits, so bytes compare like numbers)
+scan 'agri_indicators', {COLUMNS => ['veg:asi'], FILTER => "SingleColumnValueFilter('veg', 'asi', >, 'binary:050', true, true)"}
+
+# ---------------------------------------------------------------- Update
+# H8 - correct an NDVI value twice, then show the 3 stored versions
+put 'agri_indicators', 'TST#2025-02-11', 'veg:ndvi', '0.43'
+put 'agri_indicators', 'TST#2025-02-11', 'veg:ndvi', '0.44'
+get 'agri_indicators', 'TST#2025-02-11', {COLUMN => 'veg:ndvi', VERSIONS => 3}
+
+# ---------------------------------------------------------------- Delete
+# H9 - delete one column. veg:evi is not loaded in the MVP, so put a value first.
+put 'agri_indicators', 'TST#2025-02-11', 'veg:evi', '0.30'
+delete 'agri_indicators', 'TST#2025-02-11', 'veg:evi'
+get 'agri_indicators', 'TST#2025-02-11'
+
+# H10 - delete a whole row
+deleteall 'agri_indicators', 'TST#2025-02-11'
+get 'agri_indicators', 'TST#2025-02-11'

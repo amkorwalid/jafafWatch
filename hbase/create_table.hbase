@@ -1,0 +1,10 @@
+# HBase table for the dekad time series (MVP specification, "HBase design").
+# Row key: REGION#YYYY-MM-DD, e.g. SOU#2025-02-11.
+# veg keeps 3 versions so corrected satellite values keep their older ones.
+# water is created empty on purpose: groundwater is a stretch goal.
+#
+# Run: docker compose exec hbase hbase shell -n /opt/queries/create_table.hbase
+
+create 'agri_indicators', {NAME => 'veg', VERSIONS => 3}, {NAME => 'climate'}, {NAME => 'water'}, {NAME => 'meta'}
+describe 'agri_indicators'
+exit
