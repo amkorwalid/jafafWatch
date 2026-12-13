@@ -309,6 +309,49 @@ All 22 queries run on the project's own data. Test writes use the code `TST`, an
 | H9 | Delete | Delete one column (`veg:evi`) |
 | H10 | Delete | Delete a whole row |
 
+The HBase queries were run in order, in one interactive HBase Shell session (`docker compose exec hbase hbase shell`), on the loaded data. The session was recorded through a terminal (TTY) connection, and each figure shows its text as printed: the prompt, the command and the output. `scripts/screenshots/` holds the scripts that run the session and draw the figures. The full output of each query is saved next to its figure, in `docs/screenshots/hbase/`.
+
+**H1. Create: insert one dekad row.** Six `put` commands create the test row `TST#2025-02-11`, one cell at a time, in the `veg`, `climate` and `meta` families. Each write takes a few milliseconds.
+
+![H1: Create: insert one dekad row](screenshots/hbase/H01.png)
+
+**H2. Create: write into the empty `water` family.** One `put` adds the column `water:gws_mm`. The `water` family held no data until now, and no schema change was needed: in HBase a column exists as soon as a cell is written to it.
+
+![H2: Create: write into the empty `water` family](screenshots/hbase/H02.png)
+
+**H3. Read: one row by key.** `get` returns the six cells of Souss-Massa for the dekad of 11 February 2025: ASI `090.8` (91% of cropland under stress), NDVI 0.14, VHI 19.3, 2.6 mm of rain and 13.8 °C. This is a dekad from the 2024–25 drought.
+
+![H3: Read: one row by key](screenshots/hbase/H03.png)
+
+**H4. Read: one column family of one row.** Asking for the `climate` family only returns rainfall and temperature. HBase stores each family separately, so it reads only what was asked for.
+
+![H4: Read: one column family of one row](screenshots/hbase/H04.png)
+
+**H5. Read: range scan.** The scan from `SOU#2025-01-01` up to `SOU#2025-04-01` (the stop row is excluded) returns the 9 dekads of January–March 2025 for Souss-Massa. They are read as one contiguous range because rows are sorted by key. The shell wraps one long value onto a second line.
+
+![H5: Read: range scan](screenshots/hbase/H05.png)
+
+**H6. Read: count all rows.** `count` finds 4,321 rows: the 4,320 rows of the panel plus the test row.
+
+![H6: Read: count all rows](screenshots/hbase/H06.png)
+
+**H7. Read: value filter, ASI > 50%.** The `SingleColumnValueFilter` returns 785 rows: the 784 stressed dekads of the panel plus the test row (`058.0`). The same rule computed numerically in pandas also gives 784, so the byte comparison on fixed-width text is exact (section 6). The figure shows the first and last 15 rows; the full output is in `screenshots/hbase/H07.txt`.
+
+![H7: Read: value filter, ASI > 50%](screenshots/hbase/H07.png)
+
+**H8. Update: correct a value and keep its history.** Two more `put` commands change the test row's NDVI to 0.43 and then 0.44. `get` with `VERSIONS => 3` shows all three values, newest first, because the `veg` family keeps 3 versions.
+
+![H8: Update: correct a value and keep its history](screenshots/hbase/H08.png)
+
+**H9. Delete: one column.** `veg:evi` is written and then deleted. The `get` that follows shows the row without it, while the other 7 cells stay.
+
+![H9: Delete: one column](screenshots/hbase/H09.png)
+
+**H10. Delete: a whole row.** `deleteall` removes the test row, and `get` then returns 0 rows. The table is back to the 4,320 loaded rows.
+
+![H10: Delete: a whole row](screenshots/hbase/H10.png)
+
+
 ### 8.2 Couchbase (SQL++)
 
 | # | Operation | What it does |
@@ -326,9 +369,58 @@ All 22 queries run on the project's own data. Test writes use the code `TST`, an
 | C11 | Delete | Delete documents by key |
 | C12 | Delete | Delete with a condition, `RETURNING` the deleted ids |
 
-All 22 queries were run successfully on test data. During testing, C9 missed two documents inserted milliseconds earlier. By default, Couchbase queries don't wait for the index to catch up with the latest writes. `warning.py` asks for `request_plus` consistency, and the screenshots should be taken the same way.
+The Couchbase queries were run in order in the Query Workbench of the Couchbase Web Console. Each figure shows the query, its status line (time, documents returned or mutations) and the result, as a table for reads and as JSON for writes. Scan consistency was set to `request_plus` in the Workbench preferences. By default, Couchbase queries do not wait for the indexes to catch up with the latest writes. During the tests on synthetic data, C9 missed two documents inserted milliseconds earlier for that reason. The query service's full response is saved next to each figure, in `docs/screenshots/couchbase/`.
 
-> **To complete:** add one screenshot per query, taken on the real data, with a sentence on each result.
+**C1. Create: `INSERT` a season document.** The test season `season::TST::2024-2025` is created: 1 mutation. `INSERT` fails if the key already exists, which is what sets it apart from C3.
+
+![C1: Create: `INSERT` a season document](screenshots/couchbase/C01.png)
+
+**C2. Create: `INSERT` a region profile.** The test region `region::TST` is created: 1 mutation.
+
+![C2: Create: `INSERT` a region profile](screenshots/couchbase/C02.png)
+
+**C3. Create: `UPSERT`.** `season::TST::2023-2024` is written: 1 mutation. Run again, the same statement would replace the document instead of failing.
+
+![C3: Create: `UPSERT`](screenshots/couchbase/C03.png)
+
+**C4. Read: one document by key.** `USE KEYS` fetches `season::SOU::2024-2025` directly, without an index: 70.3 mm of rain from October to March, an NDVI peak of 0.147 on 11 April 2025, a peak ASI of 90.8% and `drought_flag: true`.
+
+![C4: Read: one document by key](screenshots/couchbase/C04.png)
+
+**C5. Read: join seasons with region profiles.** The join returns the 2024–25 season of every region with its name, driest first: 13 rows, the 12 regions plus the test region. Every stressed region is flagged. Tanger-Tétouan-Al Hoceïma, the wettest (522 mm), is the only region with ASI data that is not flagged. The two Saharan regions have no ASI (`null`).
+
+![C5: Read: join seasons with region profiles](screenshots/couchbase/C05.png)
+
+**C6. Read: seasons ranked with `GROUP BY`.** The 10 seasons are ranked by their mean peak ASI across regions, from 2016–17 (15.8%) to 2023–24 (80.6%). The five drought seasons of section 9 are the five at the bottom of the ranking.
+
+![C6: Read: seasons ranked with `GROUP BY`](screenshots/couchbase/C06.png)
+
+**C7. Read: filter on an array.** `ANY … SATISFIES` finds the profiles whose `main_crops` array contains `cereals`: the five cereal regions of section 3.7 (Béni Mellal-Khénifra, Casablanca-Settat, Fès-Meknès, Marrakech-Safi and Rabat-Salé-Kénitra) plus the test region.
+
+![C7: Read: filter on an array](screenshots/couchbase/C07.png)
+
+**C8. Read: drought seasons per region.** Counting the flagged seasons per region gives 10 regions, from 6 drought seasons (Souss-Massa, Guelmim-Oued Noun, Marrakech-Safi, Rabat-Salé-Kénitra) down to 1 (Tanger-Tétouan-Al Hoceïma, in 2022–23). `ARRAY_AGG` lists the seasons of each region. The flags were set when `warning.py` ran C9 after the load, which is why C8 can run before C9 here.
+
+![C8: Read: drought seasons per region](screenshots/couchbase/C08.png)
+
+**C9. Update: flag drought seasons.** The `UPDATE` sets `drought_flag = true` on 52 documents: the 50 region-seasons whose peak ASI from January to June is above 50%, plus the two test seasons (peak ASI 58 and 71). `RETURNING` lists each document's key and peak ASI.
+
+![C9: Update: flag drought seasons](screenshots/couchbase/C09.png)
+
+**C10. Update: complete a region profile.** The test region gets `irrigated_share = 0.35`, and `ARRAY_APPEND` adds `olives` to its crops. `RETURNING r.*` shows the updated document.
+
+![C10: Update: complete a region profile](screenshots/couchbase/C10.png)
+
+**C11. Delete: documents by key.** The two test seasons are deleted by key: 2 mutations, and `RETURNING` lists their ids.
+
+![C11: Delete: documents by key](screenshots/couchbase/C11.png)
+
+**C12. Delete: with a condition.** `DELETE … WHERE r.code = "TST"` finds the test region through the `idx_region_code` index and deletes it. Couchbase is back to its 12 region and 120 season documents.
+
+![C12: Delete: with a condition](screenshots/couchbase/C12.png)
+
+
+**All 22 queries ran successfully on the real data**, and the test writes were removed by H10, C11 and C12. Two results also confirm the design choices: H7 matches the numeric rule exactly, so storing ASI as fixed-width text works, and C9 flags exactly the 50 drought region-seasons found by the analysis, plus the two test seasons.
 
 ## 9. Knowledge extraction: early drought warning
 
