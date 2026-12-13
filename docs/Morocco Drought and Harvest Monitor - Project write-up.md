@@ -2,7 +2,7 @@
 
 Draft, 13 December 2026 · Walid Amkor, Alae Rahmouni, Doua Tayoubi
 
-> **Status of this draft.** The sections on context, design and method are written. The dataset is complete: Earth Engine data (NDVI, rainfall, temperature) in section 3.5, and FAO ASIS data (ASI, VHI) in section 3.6. Still to come: the real load into both databases, the 22 query screenshots and the drought-warning results from the databases. Blocks marked **To complete** show where they go. All figures in this document come from the real extraction. None come from the synthetic test panel.
+> **Status of this draft.** The sections on context, design and method are written. The dataset is complete: Earth Engine data (NDVI, rainfall, temperature) in section 3.5, and FAO ASIS data (ASI, VHI) in section 3.6. The real data is loaded into both databases, and section 9 gives the drought-warning results. Still to come: the 22 query screenshots (section 8). Blocks marked **To complete** show where they go. All figures in this document come from the real extraction. None come from the synthetic test panel.
 
 ## 1. Introduction
 
@@ -314,14 +314,62 @@ All 22 queries were run successfully on test data. During testing, C9 missed two
 **Method**, using both databases:
 
 1. **HBase, H5 and H7:** for each region and season, scan January to March and keep the dekads where ASI > 50.
-2. **Couchbase, C9:** flag every season whose peak ASI went above 50% as a drought season.
+2. **Couchbase, C9:** flag every season whose peak ASI from January to June went above 50% as a drought season (section 3.6).
 3. **Couchbase, C5:** join each stressed region to its profile, add its October–March rainfall, and rank the regions driest first.
 
 **Output:** for each season, the stressed regions, the first dekad of stress, the number of stressed dekads, the weeks of warning before the harvest, the rainfall, and the drought flag. The harvest is assumed to start on **15 May**, which is only used to count weeks of warning.
 
 Section 3.5 already points the same way. In the cereal regions, vegetation peaks in March and April, and seasons with little rain have low peaks. Stress seen from January to March is therefore an early signal.
 
-> **To complete:** results table from `warning.py` on the real data. Compare the flagged seasons with the dry seasons in section 3.5 (2015–16, 2019–20, 2021–22, 2022–23), and note any region flagged as stressed despite normal rain, or the reverse.
+### 9.1 Results
+
+`warning.py` was run on the real data loaded in both databases. Its output, `outputs/drought_warning.csv`, matches the same rule computed directly on the panel in pandas, row for row. Over the 10 seasons, **46 region-seasons** show stress from January to March, with **342 stressed dekads** in total.
+
+| Season | Regions stressed, Jan–Mar | Stressed dekads | Driest stressed region | Drought seasons (C9) |
+| --- | --- | --- | --- | --- |
+| 2015–16 | 7 | 56 | Drâa-Tafilalet | 7 |
+| 2016–17 | 0 | 0 | — | 0 |
+| 2017–18 | 0 | 0 | — | 2 |
+| 2018–19 | 0 | 0 | — | 0 |
+| 2019–20 | 3 | 19 | Guelmim-Oued Noun | 4 |
+| 2020–21 | 0 | 0 | — | 0 |
+| 2021–22 | 8 | 64 | Guelmim-Oued Noun | 9 |
+| 2022–23 | 10 | 47 | Guelmim-Oued Noun | 10 |
+| 2023–24 | 9 | 77 | Guelmim-Oued Noun | 9 |
+| 2024–25 | 9 | 79 | Guelmim-Oued Noun | 9 |
+
+*10 regions have ASI data; at most 90 stressed dekads per season. Drought seasons: regions whose peak ASI from January to June went above 50%.*
+
+The warning for 2023–24, the season with the highest mean ASI, driest first:
+
+| Region | First stressed dekad | Stressed dekads (of 9) | Weeks before harvest | Rain Oct–Mar (mm) | Peak ASI (%) |
+| --- | --- | --- | --- | --- | --- |
+| Guelmim-Oued Noun | 1 Jan 2024 | 9 | 19 | 15 | 96.8 |
+| Drâa-Tafilalet | 1 Jan 2024 | 9 | 19 | 35 | 84.2 |
+| Souss-Massa | 1 Jan 2024 | 9 | 19 | 44 | 96.8 |
+| L'Oriental | 1 Jan 2024 | 9 | 19 | 58 | 92.0 |
+| Marrakech-Safi | 1 Jan 2024 | 9 | 19 | 143 | 88.4 |
+| Casablanca-Settat | 1 Jan 2024 | 9 | 19 | 205 | 99.8 |
+| Béni Mellal-Khénifra | 1 Jan 2024 | 9 | 19 | 246 | 87.0 |
+| Fès-Meknès | 1 Jan 2024 | 8 | 19 | 264 | 75.5 |
+| Rabat-Salé-Kénitra | 11 Jan 2024 | 6 | 17 | 326 | 64.2 |
+
+Only Tanger-Tétouan-Al Hoceïma escaped stress that season.
+
+### 9.2 What the warning shows
+
+**The warning separates drought seasons from normal ones.** Five seasons (2015–16, 2021–22, 2022–23, 2023–24 and 2024–25) show stress in 7 to 10 of the 10 regions, and four seasons show none at all. 2019–20 is a partial drought, limited to 3 regions. This agrees with section 3.5: the three driest seasons (2021–22, 2022–23 and 2015–16) are all among the five drought seasons.
+
+**The warning comes early.** In 40 of the 46 stressed region-seasons, stress is already there on 1 January, the first dekad looked at. That is 19 weeks before a harvest starting in mid-May. In 30 of them, stress lasts all 9 dekads from January to March. The latest first signal is 7 weeks before the harvest. A first stressed dekad of 1 January means stress was already present when the window opened. A warning window starting earlier would give an even earlier signal, but section 3.6 shows that ASI before January also picks up stress at sowing, which is not drought.
+
+**Stress usually follows low rainfall, but not always.** Of the region-seasons with below-average October–March rainfall for their region, 73% show stress. Of those with above-average rainfall, 21% do. The exceptions are informative:
+
+- **Stressed despite normal rainfall.** In 2024–25, Béni Mellal-Khénifra, Casablanca-Settat, Fès-Meknès and Rabat-Salé-Kénitra received average or above-average rain (up to 13% above their mean), yet all were stressed. The timing explains it. In the 7 cereal regions, 47% of that season's October–March rain fell in **March**, after the period when stress builds, against 8–17% in the wet seasons 2016–17, 2018–19 and 2020–21. 2021–22 (47% in March) and 2023–24 (44%) show the same late-rain pattern. A warning based on rainfall totals alone would have missed 2024–25.
+- **Not stressed despite low rainfall.** Tanger-Tétouan-Al Hoceïma in 2015–16 and 2021–22 got about 30% less rain than its average and was still not stressed, because its average (461 mm) is high enough that a dry year still covers crop needs. Casablanca-Settat and Rabat-Salé-Kénitra in 2019–20 were 43% and 25% below their averages without stress. Their rain fell early (59% of the cereal regions' rain came in October–December that season), when crops were establishing.
+
+**The drought flag (C9) and the January–March warning agree.** Every region-season stressed from January to March is also flagged as a drought season. Four flagged region-seasons have no stress from January to March, only later in the season: Guelmim-Oued Noun and Souss-Massa in 2017–18, Rabat-Salé-Kénitra in 2019–20 and 2021–22. Their peak ASI (53–55%) is just above the threshold. They are late-season stress events that an early warning cannot catch by design.
+
+**The southern and arid regions lead the list.** Guelmim-Oued Noun is the driest stressed region in five of the six stressed seasons. Its ASI covers very little cropland (section 3.6), so for agriculture the stressed cereal regions matter more: Marrakech-Safi, Casablanca-Settat, Béni Mellal-Khénifra and Fès-Meknès. Ranking stressed regions by cropland area, or weighting them by cereal output, would make the warning more useful for harvest forecasts. That is a natural next step towards the farm-output nowcast in the stretch goals.
 
 ## 10. Limitations
 
@@ -358,9 +406,10 @@ The repository README gives the full steps.
 | Earth Engine extraction (NDVI, rainfall, temperature), 10 seasons | Done |
 | FAO ASIS data (ASI, VHI), mapped to the 12 regions | Done |
 | Final panel (`agri_panel.csv`, 4,320 rows) | Done |
-| Decide the window for `asi_max` (October–June or January–June) | To do |
-| Real load, 22 screenshots | To do |
-| Drought-warning results and discussion | To do |
+| Window for `asi_max`: January–June adopted | Done |
+| Real data loaded into HBase (4,320 rows) and Couchbase (12 + 120 documents), checked against the CSV | Done |
+| 22 screenshots on the real data | To do |
+| Drought-warning results and discussion | Done |
 
 Stretch goals, cheapest first: season ranking (C6, C8; no new data needed), rain-to-vegetation lag, groundwater (GRACE-DA), a Random Forest nowcast of farm output.
 
