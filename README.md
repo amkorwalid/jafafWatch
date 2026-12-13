@@ -205,6 +205,19 @@ The test writes use the code `TST`, so loaded data is not touched, and the delet
 
 By default, Couchbase queries don't wait for the index to catch up with documents written a moment earlier. So C9 run right after C1–C3 can miss the new `TST` seasons. Wait a second before running it, or set *Scan Consistency* to `request_plus` in the Workbench's run settings. The query files are drafts written from the MVP spec: check their numbering against the team's project document.
 
+### Screenshots of the queries
+
+The figures in the write-up (`docs/screenshots/`) come from three scripts, which run the queries on the loaded data:
+
+```bash
+pip install docker playwright                   # only for these scripts; not in requirements.txt
+python scripts/screenshots/capture_hbase.py      # H1-H10 in one interactive HBase shell -> hbase/H01.txt ...
+python scripts/screenshots/render_hbase.py       # transcripts -> hbase/H01.png ...
+python scripts/screenshots/capture_couchbase.py  # C1-C12 in the Query Workbench (headless Edge) -> couchbase/C01.png ...
+```
+
+A full run leaves the data as it was, because H10, C11 and C12 delete the test writes. The Couchbase script sets scan consistency to `request_plus` in the Workbench preferences. Each figure has its full output next to it (`.txt` for HBase, the query service's `.json` response for Couchbase).
+
 ## Dashboard
 
 ```bash
