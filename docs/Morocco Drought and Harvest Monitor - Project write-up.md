@@ -1,8 +1,8 @@
 # Morocco Drought & Harvest Monitor — project write-up
 
-Draft, 13 December 2026 · Walid Amkor, Alae Rahmouni, Doua Tayoubi
+13 December 2026 · Walid Amkor, Alae Rahmouni, Doua Tayoubi
 
-> **Status of this draft.** The sections on context, design and method are written. The dataset is complete: Earth Engine data (NDVI, rainfall, temperature) in section 3.5, and FAO ASIS data (ASI, VHI) in section 3.6. The real data is loaded into both databases, and section 9 gives the drought-warning results. Still to come: the 22 query screenshots (section 8). Blocks marked **To complete** show where they go. All figures in this document come from the real extraction. None come from the synthetic test panel.
+*All figures and query results in this report come from the real data: 10 seasons of satellite indicators for Morocco's 12 regions, October 2015 to September 2025. None come from the synthetic panel used to test the databases.*
 
 ## 1. Introduction
 
@@ -49,7 +49,7 @@ The study area is Morocco's 12 regions from the 2015 territorial reform. Getting
 
 The team chose to keep the 12 official regions. The boundaries come from the open `morocco-map` dataset: a TopoJSON of the 12 regions with ISO 3166-2 codes (MA-01 to MA-12), derived from OpenStreetMap under the ODbL licence. The project converts it to GeoJSON and checks it. Each test city falls in the right region (Agadir in Souss-Massa, Laâyoune in Laâyoune-Sakia El Hamra, Dakhla in Dakhla-Oued Ed-Dahab, and so on), and the 12 areas add up to about 684,000 km².
 
-This choice has a consequence. FAO ASIS publishes ASI and VHI on its own GAUL units, and has no cropland units for Laâyoune-Sakia El Hamra or Dakhla-Oued Ed-Dahab. Those two regions keep NDVI, rainfall and temperature, but their ASI and VHI stay empty. Both are desert regions with little cropland, so they matter little for a crop-stress warning (section 10).
+This choice has a consequence. FAO ASIS publishes ASI and VHI on its own GAUL units, and has no cropland units for Laâyoune-Sakia El Hamra or Dakhla-Oued Ed-Dahab. Those two regions keep NDVI, rainfall and temperature, but their ASI and VHI stay empty. Both are desert regions with little cropland, so they matter little for a crop-stress warning (section 12).
 
 ### 3.3 Building the panel
 
@@ -60,7 +60,7 @@ The panel has one row per region per **dekad**: the 1st–10th, 11th–20th and 
 3. **Flag, never delete.** A row with a missing indicator is kept with `quality_flag = gap`. A row where more than half of the region's MODIS pixels were cloudy is flagged `cloudy`.
 4. **Merge** all sources onto the full grid of 12 regions × 360 dekads.
 
-A **season** (campaign) runs from 1 October to 30 September and is named like `2024-2025`. The Couchbase summaries use October to June, from sowing to harvest. Rainfall is summed from October to March, the rainy season.
+A **season** (campaign) runs from 1 October to 30 September and is named like `2024-2025`. The Couchbase summaries use October to June, from sowing to harvest, except the peak ASI, which is taken from January to June (section 3.6). Rainfall is summed from October to March, the rainy season.
 
 #### Panel fields
 
@@ -124,7 +124,7 @@ The extraction is complete for NDVI, rainfall and temperature: 4,320 rows (12 re
 | 2023–24 | 252 | 0.363 |
 | 2024–25 | 279 | 0.384 |
 
-The three driest seasons are 2021–22 (197 mm), 2022–23 (206 mm) and 2015–16 (207 mm). Two of them, 2015–16 and 2021–22, also have two of the three lowest vegetation peaks. 2022–23 stays greener (0.416), and 2023–24 has one of the lowest peaks (0.363) despite average rainfall. Rainfall alone is therefore not the whole story: the timing of the rain and the heat matter too, and these are what ASI is designed to capture. 2017–18 is the wettest season and among the greenest. The ASI data will show whether the stress indicator agrees.
+The three driest seasons are 2021–22 (197 mm), 2022–23 (206 mm) and 2015–16 (207 mm). Two of them, 2015–16 and 2021–22, also have two of the three lowest vegetation peaks. 2022–23 stays greener (0.416), and 2023–24 has one of the lowest peaks (0.363) despite average rainfall. Rainfall alone is therefore not the whole story: the timing of the rain and the heat matter too, and these are what ASI is designed to capture. 2017–18 is the wettest season and among the greenest. Section 3.6 shows that the stress indicator agrees.
 
 ### 3.6 ASI and VHI from FAO ASIS
 
@@ -276,15 +276,27 @@ Bucket `agri`, scope `monitor`, two collections:
   "type": "season",
   "region": "SOU",
   "campaign": "2024-2025",
-  "rain_oct_mar_mm": 180,
-  "ndvi_peak": 0.41,
-  "ndvi_peak_dekad": "2025-02-21",
-  "asi_max": 58,
-  "drought_flag": false
+  "rain_oct_mar_mm": 70.3,
+  "ndvi_peak": 0.1467,
+  "ndvi_peak_dekad": "2025-04-11",
+  "asi_max": 90.8,
+  "drought_flag": true
 }
 ```
 
-*Example values for illustration.*
+*The Souss-Massa season document for 2024–25, as returned by query C4. A region document looks like this:*
+
+```json
+{
+  "type": "region",
+  "code": "SOU",
+  "iso": "MA-09",
+  "name": "Souss-Massa",
+  "climate_zone": "arid",
+  "main_crops": ["citrus", "early vegetables", "date palms"],
+  "irrigated_share": 0.48
+}
+```
 
 **Indexes:** a primary index on each collection, `idx_season` on `seasons(campaign, region, asi_max)`, and `idx_region_code` on `regions(code)` for the join.
 
@@ -488,7 +500,44 @@ Only Tanger-Tétouan-Al Hoceïma escaped stress that season.
 
 **The southern and arid regions lead the list.** Guelmim-Oued Noun is the driest stressed region in five of the six stressed seasons. Its ASI covers very little cropland (section 3.6), so for agriculture the stressed cereal regions matter more: Marrakech-Safi, Casablanca-Settat, Béni Mellal-Khénifra and Fès-Meknès. Ranking stressed regions by cropland area, or weighting them by cereal output, would make the warning more useful for harvest forecasts. That is a natural next step towards the farm-output nowcast in the stretch goals.
 
-## 10. Limitations
+## 10. Dashboard
+
+A Streamlit dashboard (`streamlit run dashboard/app.py`) presents the panel and the warning for people who do not write queries. It can read the CSV panel or the live databases: it scans the HBase table and reads the Couchbase documents with `SELECT` only. It never writes to either database. Everything shown, including the warning, is computed in pandas with the same rules as `warning.py`, and it gives the same results (section 9.1).
+
+The sidebar picks the data source, the window for the drought flag (January–June, as adopted, or October–June, from the specification, for comparison) and the assumed harvest date. A season selector drives five tabs:
+
+| Tab | What it shows |
+| --- | --- |
+| Overview | Key figures for the season, a map of the regions, and the number of stressed regions and the mean ASI from January to March in each season |
+| Early warning | The warning table of section 9, and the drought seasons under both flag windows |
+| Region explorer | One region over several seasons: ASI with the 50% threshold, VHI, NDVI, rainfall and temperature, one small chart each |
+| Seasons compared | A heatmap of regions × seasons, and rainfall against peak NDVI |
+| Data | The panel rows and the season summaries, with a CSV download; with the live databases, also the Couchbase documents |
+
+Every chart has a "Show data" table under it. Colours follow one rule: blue for data, orange only for the selected season, red for the stress threshold.
+
+![Dashboard, Overview tab, season 2024–25](screenshots/dashboard/overview.png)
+
+![Dashboard, Early warning tab, season 2024–25](screenshots/dashboard/early_warning.png)
+
+![Dashboard, Region explorer tab: Casablanca-Settat, 2022–23 to 2024–25](screenshots/dashboard/region_explorer.png)
+
+## 11. Changes from the specification
+
+The project follows the MVP specification. The real data led to six changes, each explained in the section given:
+
+| Specification | What the project does | Why | Section |
+| --- | --- | --- | --- |
+| Indicators averaged "per administrative region" | 12 regions, with boundaries from OpenStreetMap (`morocco-map`) | No boundary set in Earth Engine holds the 12 regions of the 2015 reform | 3.2 |
+| FAO ASIS tables, per region | FAO's public CSVs on its 15 pre-2015 units, mapped to the 12 regions with cropland weights | FAO reports on the old regions; its Earth Engine assets need access granted by FAO | 3.6 |
+| `asi_max` over October–June | `asi_max` over January–June | ASI is often above 50% at sowing, which flagged wet seasons as droughts | 3.6 |
+| ASI stored on 3 digits (`058`) | ASI stored as fixed-width text with one decimal (`058.0`) | Rounding stored 50.5 as `050`, and HBase missed a stressed dekad | 6 |
+| Region profile fields listed | Climate zone and irrigated share measured from satellite maps; cereals checked against WorldCereal | Values with a source, which can be reproduced | 3.7 |
+| — | A read-only dashboard | Shows the warning to readers who do not write queries | 10 |
+
+The databases, the 22 queries and the drought-warning rule are as specified.
+
+## 12. Limitations
 
 - **FAO data on old regions.** ASI and VHI come per pre-2015 region and are spread onto the new regions by cropland weights, which assumes stress is even within each old region. The cropland map (MODIS, 500 m) also misses small oases, which matters for Drâa-Tafilalet and Guelmim-Oued Noun.
 - **Early-season ASI.** ASI is often above 50% in October, before the rains settle, so a season-wide peak overstates drought (section 3.6).
@@ -501,36 +550,41 @@ Only Tanger-Tétouan-Al Hoceïma escaped stress that season.
 - **Byte comparison in HBase.** Numeric filters depend on fixed-width values (section 6). Complex numeric conditions are done in Couchbase.
 - **Community HBase image.** The Docker image `harisekhon/hbase` works, but it was last published about six years ago. The fallback is HBase's standalone download.
 
-## 11. Reproducing the project
+## 13. Reproducing the project
 
 ```bash
 pip install -r requirements.txt
 docker compose up -d
 docker compose exec couchbase sh /opt/queries/init.sh
 docker compose exec hbase hbase shell -n /opt/queries/create_table.hbase
-python extract.py --ee-project <project>      # or --from-cache
+python extract.py --ee-project <project>      # or --from-cache; data/agri_panel.csv is also in the repository
 python load.py
-python warning.py
+python warning.py                             # runs C9, writes outputs/drought_warning.csv
+streamlit run dashboard/app.py                # the dashboard
 ```
 
-The repository README gives the full steps.
+The figures in section 8 can be taken again with the three scripts in `scripts/screenshots/` (they need `pip install docker playwright`). The repository README gives the full steps, including how the FAO data and the region profiles are rebuilt.
 
-## 12. Next steps
+## 14. Conclusion
 
-| Step | Status |
+The project meets the four requirements of the assignment:
+
+| Requirement | Delivered |
 | --- | --- |
-| Database setup, schemas, load and query scripts | Done, tested end to end on synthetic data |
-| Region boundaries for the 12 regions | Done |
-| Earth Engine extraction (NDVI, rainfall, temperature), 10 seasons | Done |
-| FAO ASIS data (ASI, VHI), mapped to the 12 regions | Done |
-| Final panel (`agri_panel.csv`, 4,320 rows) | Done |
-| Region profiles: climate zone, irrigated share and cereals measured; other crops by hand | Done |
-| Window for `asi_max`: January–June adopted | Done |
-| Real data loaded into HBase (4,320 rows) and Couchbase (12 + 120 documents), checked against the CSV | Done |
-| 22 screenshots on the real data | To do |
-| Drought-warning results and discussion | Done |
+| One dataset | `agri_panel.csv`: 4,320 rows, 12 regions × 360 dekads from October 2015 to September 2025, built from MODIS, ERA5-Land and FAO ASIS |
+| Two NoSQL types, each justified | HBase for the regular, sparse, versioned time series; Couchbase for profiles and season summaries that are filtered, joined and ranked (section 5) |
+| CRUD tests | 22 queries, H1–H10 and C1–C12, all run on the real data, with a figure each (section 8) |
+| Knowledge | An early drought warning built from both databases (section 9) |
 
-Stretch goals, cheapest first: season ranking (C6, C8; no new data needed), rain-to-vegetation lag, groundwater (GRACE-DA), a Random Forest nowcast of farm output.
+The warning works. From January to March it separates the five drought seasons of the decade from the normal ones, and in most cases the stress is visible about 19 weeks before a mid-May harvest. It also shows something rainfall alone cannot: in 2024–25 several cereal regions had normal rainfall, but the rain came late, and their crops were stressed all winter.
+
+**Possible extensions**, cheapest first:
+
+- Weight the warning by cropland or cereal area, so that the cereal regions rank above the arid south (section 9.2).
+- Rank seasons from the existing documents (queries C6 and C8 already do most of it).
+- Measure the lag between rainfall and vegetation in each region, rain-fed against irrigated.
+- Add groundwater (NASA GRACE-DA) to the empty `water` family in HBase.
+- Nowcast farm output with a Random Forest on these indicators, following Hamed (2026).
 
 ## References
 
