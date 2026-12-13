@@ -1,0 +1,92 @@
+/* Couchbase CRUD tests C1-C12 (SQL++). Run them one at a time in the Query
+   Workbench (http://localhost:8091 > Query) and take a screenshot of each result.
+
+   Draft queries written from the MVP specification: check the numbering and
+   wording against the team's project document before the screenshots.
+   Test writes use the region code TST so the loaded data stays clean;
+   C11 and C12 remove it again. */
+
+/* ------------------------------------------------------------ Create */
+
+/* C1 - insert a season document */
+INSERT INTO agri.monitor.seasons (KEY, VALUE)
+VALUES ("season::TST::2024-2025", {
+  "type": "season", "region": "TST", "campaign": "2024-2025",
+  "rain_oct_mar_mm": 180, "ndvi_peak": 0.41, "ndvi_peak_dekad": "2025-02-21",
+  "asi_max": 58, "drought_flag": false
+});
+
+/* C2 - insert a region profile */
+INSERT INTO agri.monitor.regions (KEY, VALUE)
+VALUES ("region::TST", {
+  "type": "region", "code": "TST", "name": "Test region", "climate_zone": "arid",
+  "main_crops": ["cereals"], "irrigated_share": null
+});
+
+/* C3 - upsert: insert, or replace if the key already exists */
+UPSERT INTO agri.monitor.seasons (KEY, VALUE)
+VALUES ("season::TST::2023-2024", {
+  "type": "season", "region": "TST", "campaign": "2023-2024",
+  "rain_oct_mar_mm": 95, "ndvi_peak": 0.33, "ndvi_peak_dekad": "2024-02-11",
+  "asi_max": 71, "drought_flag": false
+});
+
+/* ------------------------------------------------------------ Read */
+
+/* C4 - one document by key */
+SELECT s.* FROM agri.monitor.seasons AS s USE KEYS "season::SOU::2024-2025";
+
+/* C5 - driest regions of a season: seasons joined with region profiles */
+SELECT r.name, s.region, s.rain_oct_mar_mm, s.asi_max, s.drought_flag
+FROM agri.monitor.seasons AS s
+JOIN agri.monitor.regions AS r ON r.code = s.region
+WHERE s.campaign = "2024-2025"
+ORDER BY s.rain_oct_mar_mm ASC;
+
+/* C6 - seasons ranked from best to worst (national average of peak ASI) */
+SELECT s.campaign,
+       ROUND(AVG(s.asi_max), 1) AS avg_asi_max,
+       ROUND(AVG(s.rain_oct_mar_mm), 1) AS avg_rain_oct_mar_mm
+FROM agri.monitor.seasons AS s
+WHERE s.campaign IS NOT MISSING AND s.region != "TST"
+GROUP BY s.campaign
+ORDER BY avg_asi_max ASC;
+
+/* C7 - filter on an array: regions growing cereals */
+SELECT r.code, r.name, r.climate_zone
+FROM agri.monitor.regions AS r
+WHERE ANY c IN r.main_crops SATISFIES c = "cereals" END
+ORDER BY r.code;
+
+/* C8 - drought seasons counted per region (run C9 first so the flags are set) */
+SELECT s.region, COUNT(*) AS drought_seasons, ARRAY_AGG(s.campaign) AS campaigns
+FROM agri.monitor.seasons AS s
+WHERE s.drought_flag = true
+GROUP BY s.region
+ORDER BY drought_seasons DESC;
+
+/* ------------------------------------------------------------ Update */
+
+/* C9 - flag drought seasons: peak ASI above 50 % */
+UPDATE agri.monitor.seasons AS s
+SET s.drought_flag = true
+WHERE s.asi_max > 50
+RETURNING META(s).id, s.asi_max;
+
+/* C10 - complete a region profile */
+UPDATE agri.monitor.regions AS r
+USE KEYS "region::TST"
+SET r.irrigated_share = 0.35, r.main_crops = ARRAY_APPEND(r.main_crops, "olives")
+RETURNING r.*;
+
+/* ------------------------------------------------------------ Delete */
+
+/* C11 - delete documents by key */
+DELETE FROM agri.monitor.seasons AS s
+USE KEYS ["season::TST::2024-2025", "season::TST::2023-2024"]
+RETURNING META(s).id;
+
+/* C12 - delete with a condition */
+DELETE FROM agri.monitor.regions AS r
+WHERE r.code = "TST"
+RETURNING META(r).id;

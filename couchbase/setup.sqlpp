@@ -1,0 +1,6 @@
+/* Couchbase scope, collections and indexes (MVP specification, "Couchbase design").
+   Needs the cluster and the `agri` bucket first: see couchbase/init.sh. */
+
+CREATE SCOPE agri.monitor IF NOT EXISTS;
+CREATE COLLECTION agri.monitor.regions IF NOT EXISTS;
+CREATE COLLECTION agri.monitor.seasons IF NOT EXISTS;

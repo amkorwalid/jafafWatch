@@ -1,0 +1,6 @@
+/* Indexes. Run after setup.sqlpp, once the collections exist. */
+
+CREATE PRIMARY INDEX IF NOT EXISTS ON agri.monitor.regions;
+CREATE PRIMARY INDEX IF NOT EXISTS ON agri.monitor.seasons;
+CREATE INDEX idx_season IF NOT EXISTS ON agri.monitor.seasons(campaign, region, asi_max);
+CREATE INDEX idx_region_code IF NOT EXISTS ON agri.monitor.regions(code);
