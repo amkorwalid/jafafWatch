@@ -191,6 +191,22 @@ The test writes use the code `TST`, so loaded data is not touched, and the delet
 
 By default, Couchbase queries don't wait for the index to catch up with documents written a moment earlier. So C9 run right after C1–C3 can miss the new `TST` seasons. Wait a second before running it, or set *Scan Consistency* to `request_plus` in the Workbench's run settings. The query files are drafts written from the MVP spec: check their numbering against the team's project document.
 
+## Dashboard
+
+```bash
+streamlit run dashboard/app.py
+```
+
+It opens at http://localhost:8501. A filter row at the top selects the season, and the five tabs are:
+
+- **Overview:** headline figures, a map of the 12 regions (ASI, rainfall or peak NDVI), and season-by-season bars.
+- **Early warning:** the stressed regions from January to March, with weeks of warning before the harvest. It also compares the two drought-flag windows (October–June from the spec, or January–June).
+- **Region explorer:** ASI, VHI, NDVI, rainfall and temperature for one region, as stacked charts.
+- **Seasons compared:** a heatmap of regions × seasons, and rainfall against peak NDVI.
+- **Data:** the panel, the season summaries and a CSV download.
+
+The sidebar switches the data source between the CSV panel and the **live databases**, which read the panel by scanning HBase and the documents from Couchbase. The dashboard only reads from the databases. It computes the warning with the same rule as `warning.py`, but never runs the C9 update. Every chart has a *Show data* table.
+
 ## Early drought warning
 
 ```bash

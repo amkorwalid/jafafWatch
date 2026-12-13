@@ -22,6 +22,7 @@ python extract.py --ee-project <project>     # real panel -> data/agri_panel.csv
 python extract.py --from-cache               # rebuild the panel from data/raw/ee_*.csv without Earth Engine
 python load.py [--panel PATH] [--only-region SOU] [--skip-hbase|--skip-couchbase]
 python warning.py [--campaign 2024-2025] [--harvest 05-15]
+streamlit run dashboard/app.py                # dashboard (dashboard/data.py = data layer, charts.py = Plotly figures)
 ```
 
 There is no test suite or linter. To check the pure-pandas logic without the databases, call `extract.build_panel`, `extract.ndvi_to_dekads`, `extract.read_fao` and `load.season_documents` directly with small DataFrames.
@@ -61,5 +62,6 @@ There is no test suite or linter. To check the pure-pandas logic without the dat
 - `cbq` exits 0 even when a statement fails. `couchbase/init.sh` greps its output for `"errors"`, so keep that check if you change the script.
 - Couchbase CE: buckets need `--storage-backend couchstore --bucket-replica 0` (Magma is Enterprise-only).
 - Couchbase queries default to `not_bounded` consistency. Python code that reads right after writing must pass `QueryScanConsistency.REQUEST_PLUS`, as `warning.py` does.
+- The dashboard must stay read-only on the databases: compute in pandas (`dashboard/data.py`), and never call `warning.season_context`, which runs the C9 UPDATE. Charts follow the dataviz rules: one y-axis per chart (small multiples instead), blue for data, orange only for the labelled selected season. Test with `streamlit.testing.v1.AppTest`.
 - `data/agri_panel_sample.csv` is made-up data. Never let it reach the report or `data/agri_panel.csv`.
 - `data/regions.json` has placeholder `irrigated_share: null` values, and the crop and climate fields have not been checked yet. The team fills them in by hand.
