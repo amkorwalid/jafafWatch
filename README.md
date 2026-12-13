@@ -130,22 +130,29 @@ FAO ASIS publishes ASI and VHI on its GAUL units, so it has no values for Laâyo
 
 ### FAO ASIS (ASI and VHI)
 
-Download the dekadal ASI and VHI tables for Morocco from FAO GIEWS ASIS and save them as CSV in `data/raw/fao_asis/`, in this tidy format:
+FAO publishes dekadal ASI and cropland-weighted VHI for Morocco as public CSV files, linked from its [Morocco country page](https://www.fao.org/giews/earthobservation/country/index.jsp?code=MAR&lang=en). No login is needed. Morocco has one growing season, so only the Season 1 files exist.
 
-| Column | Meaning |
-| --- | --- |
-| `region` | Region name or code (`Souss-Massa` or `SOU`) |
-| `date` | Any day in the dekad (`2025-02-11`) |
-| `asi` | % of cropland under stress, 0–100 (can be in a separate file from `vhi`) |
-| `vhi` | Vegetation Health Index, 0–100 |
+```bash
+python scripts/fao_asis_to_tidy.py      # downloads the files if missing, writes data/raw/fao_asis/asis.csv
+python extract.py --from-cache          # rebuilds data/agri_panel.csv with ASI and VHI
+```
 
-If FAO uses admin units that differ from the 12 regions (for example the 16 regions from before 2015), add `data/raw/fao_asis/region_map.csv` with columns `fao_name,region_code`. Units that map to the same region are averaged for each dekad.
+FAO reports on Morocco's **15 regions from before 2015** (FAO GAUL 2015), so the script maps them onto the 12 regions:
+
+- Each region gets the **cropland-weighted mean** of the FAO units it overlaps. The weights are in `data/fao_region_weights.csv`: cropland from MODIS MCD12Q1 (2020) in each overlap of an old unit and a new region, computed by `scripts/fao_region_weights.py --ee-project <project>`.
+- FAO leaves out off-season dekads. If units covering less than half of a region's cropland have a value for a dekad, the region gets no value for it, so a small sliver of a neighbouring unit never stands in for the whole region.
+- VHI is rescaled from 0–1 to 0–100.
+- Laâyoune-Sakia El Hamra and Dakhla-Oued Ed-Dahab get no ASI or VHI, because FAO has no cropland units there (see [Region boundaries](#region-boundaries)).
+
+The ASIS data is © FAO - Agricultural Stress Index System (ASIS), CC BY 4.0.
+
+You can also add your own tables to `data/raw/fao_asis/`, as CSVs with columns `region` (name or code), `date`, `asi` and/or `vhi`. `extract.py` reads every CSV in that folder and averages rows for the same region and dekad.
 
 ### The panel
 
 `data/agri_panel.csv` has one row per region per dekad, with these 9 fields: `region_code, region_name, dekad_start, ndvi, asi, vhi, precip_mm, temp_c, quality_flag`. Rows are never dropped. `quality_flag` is:
 
-- `gap` if any indicator is missing
+- `gap` if any indicator is missing (ASI and VHI are missing outside the growing season, from about May to October, so most off-season rows are `gap`)
 - `cloudy` if more than 50% of the region's MODIS pixels were cloudy
 - `ok` otherwise
 
@@ -218,5 +225,6 @@ Environment variables, all optional:
 
 - Amkor, Rahmouni, Tayoubi. *Projet NoSQL — Morocco Drought & Harvest Monitor*, 26 November 2026.
 - Hamed, D. (2026). *Leveraging Non-traditional Data for Macroeconomic Nowcasting: The Case of Morocco*. IMF Working Paper WP/26/108.
-- MODIS MOD13Q1 v6.1, ERA5-Land (ECMWF), FAO GIEWS ASIS.
+- MODIS MOD13Q1 v6.1, ERA5-Land (ECMWF), MODIS MCD12Q1 (cropland weights).
+- © FAO - Agricultural Stress Index System (ASIS), https://www.fao.org/giews/earthobservation/, accessed 13 December 2026. CC BY 4.0.
 - Region boundaries: [`morocco-map`](https://github.com/yousfiSaad/morocco-map) by Yousfi Saad, © OpenStreetMap contributors, ODbL 1.0.

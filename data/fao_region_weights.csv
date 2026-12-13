@@ -1,0 +1,37 @@
+fao_adm1_code,fao_name,region_code,cropland_km2,weight,share_of_fao_unit
+147336,Tadla - Azilal,BMK,4256.0,0.4637,0.9921
+147326,Chaouia - Ouardigha,BMK,2984.9,0.3252,0.2386
+2107,Meknès - Tafilalet,BMK,1821.6,0.1985,0.297
+147334,Rabat - Salé - Zemmour - Zaer,BMK,86.7,0.0094,0.0129
+147333,Marrakech - Tensift - Al Haouz,BMK,29.0,0.0032,0.0083
+147326,Chaouia - Ouardigha,CAS,9466.4,0.5565,0.7567
+147327,Doukkala - Abda,CAS,6899.6,0.4056,0.6189
+147330,Grand Casablanca,CAS,579.5,0.0341,1.0
+147334,Rabat - Salé - Zemmour - Zaer,CAS,46.7,0.0027,0.007
+147333,Marrakech - Tensift - Al Haouz,CAS,15.5,0.0009,0.0044
+147336,Tadla - Azilal,CAS,4.0,0.0002,0.0009
+2107,Meknès - Tafilalet,DRA,120.2,0.6747,0.0196
+147335,Souss - Massa - Draâ,DRA,57.9,0.3253,0.0998
+147338,Taza - Al Hoceima - Taounate,FME,5826.8,0.4652,0.9783
+2107,Meknès - Tafilalet,FME,3918.4,0.3128,0.6389
+147328,Fès - Boulemane,FME,2622.3,0.2094,1.0
+147329,Gharb - Chrarda - Béni Hssen,FME,104.0,0.0083,0.0145
+147337,Tanger - Tétouan,FME,42.2,0.0034,0.0079
+147334,Rabat - Salé - Zemmour - Zaer,FME,12.0,0.001,0.0018
+147335,Souss - Massa - Draâ,GON,24.5,1.0,0.0421
+147327,Doukkala - Abda,MSA,4249.2,0.5506,0.3811
+147333,Marrakech - Tensift - Al Haouz,MSA,3437.6,0.4455,0.9872
+147336,Tadla - Azilal,MSA,30.0,0.0039,0.007
+2109,Oriental,ORI,1516.4,0.9814,1.0
+147338,Taza - Al Hoceima - Taounate,ORI,28.7,0.0186,0.0048
+147334,Rabat - Salé - Zemmour - Zaer,RSK,6575.7,0.5037,0.9784
+147329,Gharb - Chrarda - Béni Hssen,RSK,6085.2,0.4661,0.8514
+2107,Meknès - Tafilalet,RSK,272.7,0.0209,0.0445
+147326,Chaouia - Ouardigha,RSK,59.5,0.0046,0.0048
+147337,Tanger - Tétouan,RSK,49.5,0.0038,0.0093
+147338,Taza - Al Hoceima - Taounate,RSK,12.7,0.001,0.0021
+147335,Souss - Massa - Draâ,SOU,498.2,0.999,0.8581
+147331,Guelmim - Es-Semara,SOU,0.5,0.001,1.0
+147337,Tanger - Tétouan,TTA,5251.2,0.8339,0.9828
+147329,Gharb - Chrarda - Béni Hssen,TTA,958.1,0.1522,0.1341
+147338,Taza - Al Hoceima - Taounate,TTA,87.5,0.0139,0.0147
