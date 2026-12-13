@@ -2,7 +2,7 @@
 
 Draft, 13 December 2026 · Walid Amkor, Alae Rahmouni, Doua Tayoubi
 
-> **Status of this draft.** The sections on context, design and method are written. The Earth Engine data (NDVI, rainfall, temperature) is extracted for all 10 seasons, and section 3.5 describes it. Still to come: the FAO ASIS data (ASI, VHI), the real load into both databases, the 22 query screenshots and the drought-warning results. Blocks marked **To complete** show where they go. All figures in this document come from the real extraction. None come from the synthetic test panel.
+> **Status of this draft.** The sections on context, design and method are written. The dataset is complete: Earth Engine data (NDVI, rainfall, temperature) in section 3.5, and FAO ASIS data (ASI, VHI) in section 3.6. Still to come: the real load into both databases, the 22 query screenshots and the drought-warning results from the databases. Blocks marked **To complete** show where they go. All figures in this document come from the real extraction. None come from the synthetic test panel.
 
 ## 1. Introduction
 
@@ -32,8 +32,8 @@ The full project idea had 6 data sources and 5 questions. The MVP keeps 3 source
 | NDVI | Greenness of vegetation, −1 to 1 | 16-day composite, 250 m | MODIS MOD13Q1 v6.1, via Google Earth Engine |
 | Rainfall | Total precipitation, mm | Daily, ~11 km | ERA5-Land (ECMWF), via Google Earth Engine |
 | Temperature | Air temperature at 2 m, °C | Daily, ~11 km | ERA5-Land (ECMWF), via Google Earth Engine |
-| ASI | Agricultural Stress Index: % of cropland under stress | Dekadal | FAO GIEWS ASIS (table download) |
-| VHI | Vegetation Health Index, 0–100 | Dekadal | FAO GIEWS ASIS (table download) |
+| ASI | Agricultural Stress Index: % of cropland under stress | Dekadal, per FAO unit | FAO GIEWS ASIS, public CSV |
+| VHI | Vegetation Health Index of cropland (FAO's weighted mean VHI), rescaled from 0–1 to 0–100 | Dekadal, per FAO unit | FAO GIEWS ASIS, public CSV |
 
 The project uses MODIS rather than Landsat because its 16-day composites have fewer cloud gaps in winter. The project document lists Landsat's cloud gaps as a limitation. No satellite image leaves Earth Engine: each indicator is averaged per region on Google's servers, and everything downstream is tabular data.
 
@@ -49,7 +49,7 @@ The study area is Morocco's 12 regions from the 2015 territorial reform. Getting
 
 The team chose to keep the 12 official regions. The boundaries come from the open `morocco-map` dataset: a TopoJSON of the 12 regions with ISO 3166-2 codes (MA-01 to MA-12), derived from OpenStreetMap under the ODbL licence. The project converts it to GeoJSON and checks it. Each test city falls in the right region (Agadir in Souss-Massa, Laâyoune in Laâyoune-Sakia El Hamra, Dakhla in Dakhla-Oued Ed-Dahab, and so on), and the 12 areas add up to about 684,000 km².
 
-This choice has a consequence. FAO ASIS publishes ASI and VHI on its GAUL units, so it has no values for Laâyoune-Sakia El Hamra or Dakhla-Oued Ed-Dahab. Those two regions keep NDVI, rainfall and temperature, but their ASI and VHI stay empty. Both are desert regions with little cropland, so they matter little for a crop-stress warning (section 8).
+This choice has a consequence. FAO ASIS publishes ASI and VHI on its own GAUL units, and has no cropland units for Laâyoune-Sakia El Hamra or Dakhla-Oued Ed-Dahab. Those two regions keep NDVI, rainfall and temperature, but their ASI and VHI stay empty. Both are desert regions with little cropland, so they matter little for a crop-stress warning (section 10).
 
 ### 3.3 Building the panel
 
@@ -126,7 +126,45 @@ The extraction is complete for NDVI, rainfall and temperature: 4,320 rows (12 re
 
 The three driest seasons are 2021–22 (197 mm), 2022–23 (206 mm) and 2015–16 (207 mm). Two of them, 2015–16 and 2021–22, also have two of the three lowest vegetation peaks. 2022–23 stays greener (0.416), and 2023–24 has one of the lowest peaks (0.363) despite average rainfall. Rainfall alone is therefore not the whole story: the timing of the rain and the heat matter too, and these are what ASI is designed to capture. 2017–18 is the wettest season and among the greenest. The ASI data will show whether the stress indicator agrees.
 
-> **To complete:** add the ASI and VHI description once the FAO ASIS tables are loaded: coverage, missing dekads, and how many region-dekads exceed ASI 50%.
+### 3.6 ASI and VHI from FAO ASIS
+
+**Source.** FAO publishes two public CSV files for Morocco, linked from its GIEWS country page: dekadal ASI, and the dekadal weighted mean VHI of cropland. Both run from 1984 to December 2026. Morocco has a single growing season, so only the Season 1 files exist. The data is licensed CC BY 4.0.
+
+**From 15 old regions to 12 new ones.** FAO reports on the **15 regions from before the 2015 reform** (FAO GAUL 2015), and several of them were split between new regions. Souss-Massa-Draâ, for example, went to Souss-Massa and Drâa-Tafilalet. ASI is a share of cropland, so each new region gets the **cropland-weighted mean** of the old regions it overlaps:
+
+- The weights come from MODIS land cover (MCD12Q1, 2020, the two cropland classes), measured in Earth Engine for each overlap between an old region and a new one: 36 overlaps, about 68,000 km² of cropland.
+- The weights follow the reform. Casablanca-Settat draws 56% of its cropland from Chaouia-Ouardigha and 41% from Doukkala-Abda. Béni Mellal-Khénifra combines Tadla-Azilal (46%), part of Chaouia (Khouribga, 33%) and part of Meknès-Tafilalet (Khénifra, 20%).
+- FAO leaves out dekads outside the growing season. A region gets a value only when old regions holding **at least half of its cropland** have data for that dekad. Without this rule, Casablanca-Settat would have taken the value of a 0.1% sliver of Marrakech in 150 dekads.
+- The method assumes that ASI is even within each old region.
+
+**Coverage.** For the 10 regions with FAO data, 3,119 of 3,600 dekads have ASI and VHI. The data is complete from November to April, the heart of the growing season. It thins out from May to October (60–83% of dekads), when FAO does not compute ASI. With the two southern regions, 1,201 panel rows are flagged `gap`.
+
+**ASI from January to March**, the warning window. A dekad is stressed when ASI is above 50%.
+
+| Season | Stressed dekads | Regions stressed | Mean ASI (%) | Mean VHI |
+| --- | --- | --- | --- | --- |
+| 2015–16 | 56 | 7 | 53.7 | 32.6 |
+| 2016–17 | 0 | 0 | 0.9 | 59.0 |
+| 2017–18 | 0 | 0 | 10.0 | 50.6 |
+| 2018–19 | 0 | 0 | 8.6 | 52.2 |
+| 2019–20 | 19 | 3 | 28.7 | 43.6 |
+| 2020–21 | 0 | 0 | 15.6 | 50.5 |
+| 2021–22 | 64 | 8 | 62.9 | 30.2 |
+| 2022–23 | 47 | 10 | 50.0 | 35.3 |
+| 2023–24 | 77 | 9 | 74.8 | 24.9 |
+| 2024–25 | 79 | 9 | 71.8 | 27.7 |
+
+*10 regions; LSH and DOD have no FAO data. At most 90 stressed dekads per season (10 regions × 9 dekads).*
+
+**What the ASI data shows:**
+
+- **The seasons split cleanly.** Four seasons (2016–17, 2017–18, 2018–19, 2020–21) have no stressed dekad at all from January to March. Five have stress in 7 to 10 regions: 2015–16, 2021–22, 2022–23, 2023–24 and 2024–25. 2019–20 falls in between.
+- **ASI follows vegetation more closely than rainfall.** Over the 10 seasons, January–March ASI in the 7 cereal regions correlates at −0.93 with the season's peak NDVI, but only at −0.58 with October–March rainfall. 2024–25 shows why: its rainfall was above average (279 mm), yet ASI was the second highest of the decade (71.8%), and greenness peaked low (0.384). A warning based on rainfall alone would have missed it.
+- **The stress indicators agree.** ASI and VHI correlate at −0.94 across all rows. This is expected, because FAO builds ASI from VHI, and it confirms that the region mapping keeps both indicators consistent.
+- **Regions differ.** Tanger-Tétouan-Al Hoceïma, the wettest region, shows January–March stress in only 1 of the 10 seasons. Marrakech-Safi shows it in 6, and most other regions in 5.
+- **Stress is usually there from the start of the window.** In 40 of the 46 region-seasons with stress from January to March, the first stressed dekad is 1 January. The warning therefore comes about 19 weeks before a mid-May harvest.
+
+**A finding on the drought flag (query C9).** The specification flags a season as a drought when its peak ASI from **October to June** is above 50%. On the real data, that rule flags 64 of 100 region-seasons, including 7 regions in the wet season 2020–21. The reason is that ASI often goes above 50% in October, at sowing, before the rains settle. Measuring the peak from **January to June** instead flags 50 region-seasons. It removes the false alarms in wet seasons (2020–21: 7 → 0, 2018–19: 2 → 0, 2017–18: 5 → 2) and keeps every drought season (2015–16: 7, 2021–22: 9, 2022–23: 10, 2023–24: 9, 2024–25: 9). The team should decide whether to change the window of `asi_max` in the season documents. The CRUD queries stay the same either way.
 
 ## 4. Architecture
 
@@ -287,6 +325,8 @@ Section 3.5 already points the same way. In the cereal regions, vegetation peaks
 
 ## 10. Limitations
 
+- **FAO data on old regions.** ASI and VHI come per pre-2015 region and are spread onto the new regions by cropland weights, which assumes stress is even within each old region. The cropland map (MODIS, 500 m) also misses small oases, which matters for Drâa-Tafilalet and Guelmim-Oued Noun.
+- **Early-season ASI.** ASI is often above 50% in October, before the rains settle, so a season-wide peak overstates drought (section 3.6).
 - **Southern regions without ASI and VHI.** FAO ASIS has no values for Laâyoune-Sakia El Hamra or Dakhla-Oued Ed-Dahab (section 3.2), so the warning cannot flag them. Both have very little cropland.
 - **Boundaries from OpenStreetMap.** The 12 region outlines come from volunteer-mapped data, not an official Moroccan source. They are checked against known cities, not against official surveys.
 - **Regional averages hide detail.** One number per region mixes cropland with mountains and desert, especially in large regions like Drâa-Tafilalet. NDVI is not masked to cropland; ASI and VHI already focus on cropland.
@@ -316,8 +356,10 @@ The repository README gives the full steps.
 | Database setup, schemas, load and query scripts | Done, tested end to end on synthetic data |
 | Region boundaries for the 12 regions | Done |
 | Earth Engine extraction (NDVI, rainfall, temperature), 10 seasons | Done |
-| FAO ASIS tables (ASI, VHI) | To do |
-| Final panel, real load, 22 screenshots | To do |
+| FAO ASIS data (ASI, VHI), mapped to the 12 regions | Done |
+| Final panel (`agri_panel.csv`, 4,320 rows) | Done |
+| Decide the window for `asi_max` (October–June or January–June) | To do |
+| Real load, 22 screenshots | To do |
 | Drought-warning results and discussion | To do |
 
 Stretch goals, cheapest first: season ranking (C6, C8; no new data needed), rain-to-vegetation lag, groundwater (GRACE-DA), a Random Forest nowcast of farm output.
@@ -328,5 +370,6 @@ Stretch goals, cheapest first: season ranking (C6, C8; no new data needed), rain
 - Hamed, D. (2026). *Leveraging Non-traditional Data for Macroeconomic Nowcasting: The Case of Morocco*. IMF Working Paper WP/26/108.
 - Didan, K. MODIS/Terra Vegetation Indices 16-Day L3 Global 250 m (MOD13Q1), Version 6.1. NASA LP DAAC.
 - Muñoz Sabater, J. ERA5-Land reanalysis. Copernicus Climate Change Service (C3S), ECMWF.
-- FAO GIEWS. Agricultural Stress Index System (ASIS).
+- © FAO - Agricultural Stress Index System (ASIS), https://www.fao.org/giews/earthobservation/, accessed 13 December 2026. CC BY 4.0.
+- Friedl, M., Sulla-Menashe, D. MODIS/Terra+Aqua Land Cover Type Yearly L3 Global 500 m (MCD12Q1), Version 6.1. NASA LP DAAC.
 - Yousfi, S. *morocco-map*: TopoJSON of Morocco's regions. © OpenStreetMap contributors, ODbL 1.0. https://github.com/yousfiSaad/morocco-map
