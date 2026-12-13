@@ -1,0 +1,17 @@
+{
+ "status": "success",
+ "metrics": {
+  "elapsedTime": "4.409533ms",
+  "executionTime": "4.321085ms",
+  "resultCount": 1,
+  "resultSize": 35,
+  "serviceLoad": 1,
+  "mutationCount": 1
+ },
+ "errors": null,
+ "results": [
+  {
+   "id": "region::TST"
+  }
+ ]
+}

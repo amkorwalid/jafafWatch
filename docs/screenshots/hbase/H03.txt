@@ -1,0 +1,10 @@
+hbase(main):008:0> get 'agri_indicators', 'SOU#2025-02-11'
+COLUMN                CELL                                                      
+ climate:precip_mm    timestamp=1797169414724, value=2.6                        
+ climate:temp_c       timestamp=1797169414724, value=13.8                       
+ meta:quality_flag    timestamp=1797169414724, value=ok                         
+ veg:asi              timestamp=1797169414724, value=090.8                      
+ veg:ndvi             timestamp=1797169414724, value=0.1429                     
+ veg:vhi              timestamp=1797169414724, value=19.3                       
+1 row(s)
+Took 0.0596 seconds                                                             

@@ -1,0 +1,2 @@
+hbase(main):007:0> put 'agri_indicators', 'TST#2025-02-11', 'water:gws_mm', '-12.5'
+Took 0.0031 seconds                                                             

@@ -1,0 +1,20 @@
+{
+ "status": "success",
+ "metrics": {
+  "elapsedTime": "1.710269ms",
+  "executionTime": "1.616151ms",
+  "resultCount": 2,
+  "resultSize": 92,
+  "serviceLoad": 1,
+  "mutationCount": 2
+ },
+ "errors": null,
+ "results": [
+  {
+   "id": "season::TST::2024-2025"
+  },
+  {
+   "id": "season::TST::2023-2024"
+  }
+ ]
+}

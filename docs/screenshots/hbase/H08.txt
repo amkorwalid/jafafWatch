@@ -1,0 +1,11 @@
+hbase(main):013:0> put 'agri_indicators', 'TST#2025-02-11', 'veg:ndvi', '0.43'
+Took 0.0043 seconds                                                             
+hbase(main):014:0> put 'agri_indicators', 'TST#2025-02-11', 'veg:ndvi', '0.44'
+Took 0.0032 seconds                                                             
+hbase(main):015:0> get 'agri_indicators', 'TST#2025-02-11', {COLUMN => 'veg:ndvi', VERSIONS => 3}
+COLUMN                CELL                                                      
+ veg:ndvi             timestamp=1797173409556, value=0.44                       
+ veg:ndvi             timestamp=1797173409545, value=0.43                       
+ veg:ndvi             timestamp=1797173407983, value=0.41                       
+1 row(s)
+Took 0.0185 seconds                                                             

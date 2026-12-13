@@ -1,0 +1,64 @@
+{
+ "status": "success",
+ "metrics": {
+  "elapsedTime": "10.249604ms",
+  "executionTime": "10.130888ms",
+  "resultCount": 10,
+  "resultSize": 1056,
+  "serviceLoad": 1,
+  "sortCount": 10
+ },
+ "errors": null,
+ "results": [
+  {
+   "campaign": "2016-2017",
+   "avg_asi_max": 15.8,
+   "avg_rain_oct_mar_mm": 217.6
+  },
+  {
+   "campaign": "2017-2018",
+   "avg_asi_max": 22.6,
+   "avg_rain_oct_mar_mm": 231.2
+  },
+  {
+   "campaign": "2018-2019",
+   "avg_asi_max": 25.1,
+   "avg_rain_oct_mar_mm": 186.1
+  },
+  {
+   "campaign": "2020-2021",
+   "avg_asi_max": 26.1,
+   "avg_rain_oct_mar_mm": 205.8
+  },
+  {
+   "campaign": "2019-2020",
+   "avg_asi_max": 43.7,
+   "avg_rain_oct_mar_mm": 142.5
+  },
+  {
+   "campaign": "2015-2016",
+   "avg_asi_max": 63,
+   "avg_rain_oct_mar_mm": 148.3
+  },
+  {
+   "campaign": "2021-2022",
+   "avg_asi_max": 74.1,
+   "avg_rain_oct_mar_mm": 137.4
+  },
+  {
+   "campaign": "2022-2023",
+   "avg_asi_max": 77.3,
+   "avg_rain_oct_mar_mm": 146.1
+  },
+  {
+   "campaign": "2024-2025",
+   "avg_asi_max": 79.3,
+   "avg_rain_oct_mar_mm": 178.5
+  },
+  {
+   "campaign": "2023-2024",
+   "avg_asi_max": 80.6,
+   "avg_rain_oct_mar_mm": 155
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "status": "success",
+ "metrics": {
+  "elapsedTime": "1.218869ms",
+  "executionTime": "1.127263ms",
+  "resultCount": 1,
+  "resultSize": 248,
+  "serviceLoad": 1
+ },
+ "errors": null,
+ "results": [
+  {
+   "asi_max": 90.8,
+   "campaign": "2024-2025",
+   "drought_flag": true,
+   "ndvi_peak": 0.1467,
+   "ndvi_peak_dekad": "2025-04-11",
+   "rain_oct_mar_mm": 70.3,
+   "region": "SOU",
+   "type": "season"
+  }
+ ]
+}

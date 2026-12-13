@@ -1,0 +1,44 @@
+{
+ "status": "success",
+ "metrics": {
+  "elapsedTime": "4.314181ms",
+  "executionTime": "4.196586ms",
+  "resultCount": 6,
+  "resultSize": 602,
+  "serviceLoad": 1,
+  "sortCount": 6
+ },
+ "errors": null,
+ "results": [
+  {
+   "code": "BMK",
+   "name": "Béni Mellal-Khénifra",
+   "climate_zone": "semi-arid"
+  },
+  {
+   "code": "CAS",
+   "name": "Casablanca-Settat",
+   "climate_zone": "semi-arid"
+  },
+  {
+   "code": "FME",
+   "name": "Fès-Meknès",
+   "climate_zone": "semi-arid"
+  },
+  {
+   "code": "MSA",
+   "name": "Marrakech-Safi",
+   "climate_zone": "arid"
+  },
+  {
+   "code": "RSK",
+   "name": "Rabat-Salé-Kénitra",
+   "climate_zone": "semi-arid"
+  },
+  {
+   "code": "TST",
+   "name": "Test region",
+   "climate_zone": "arid"
+  }
+ ]
+}

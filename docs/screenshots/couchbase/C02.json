@@ -1,0 +1,13 @@
+{
+ "status": "success",
+ "metrics": {
+  "elapsedTime": "2.619381ms",
+  "executionTime": "2.468979ms",
+  "resultCount": 0,
+  "resultSize": 0,
+  "serviceLoad": 1,
+  "mutationCount": 1
+ },
+ "errors": null,
+ "results": []
+}

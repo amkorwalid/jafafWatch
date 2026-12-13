@@ -1,0 +1,8 @@
+hbase(main):011:0> count 'agri_indicators', INTERVAL => 1000
+Current count: 1000, row: DOD#2023-07-01                                        
+Current count: 2000, row: GON#2021-04-11                                        
+Current count: 3000, row: ORI#2019-01-21                                        
+Current count: 4000, row: TTA#2016-10-21                                        
+4321 row(s)
+Took 0.7284 seconds                                                             
+=> 4321

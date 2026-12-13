@@ -1,0 +1,222 @@
+{
+ "status": "success",
+ "metrics": {
+  "elapsedTime": "17.413532ms",
+  "executionTime": "17.312219ms",
+  "resultCount": 52,
+  "resultSize": 3680,
+  "serviceLoad": 1,
+  "mutationCount": 52
+ },
+ "errors": null,
+ "results": [
+  {
+   "id": "season::BMK::2015-2016",
+   "asi_max": 71.9
+  },
+  {
+   "id": "season::BMK::2021-2022",
+   "asi_max": 78.2
+  },
+  {
+   "id": "season::BMK::2022-2023",
+   "asi_max": 83.8
+  },
+  {
+   "id": "season::BMK::2023-2024",
+   "asi_max": 87
+  },
+  {
+   "id": "season::BMK::2024-2025",
+   "asi_max": 87
+  },
+  {
+   "id": "season::CAS::2015-2016",
+   "asi_max": 99.6
+  },
+  {
+   "id": "season::CAS::2021-2022",
+   "asi_max": 99.6
+  },
+  {
+   "id": "season::CAS::2022-2023",
+   "asi_max": 99.9
+  },
+  {
+   "id": "season::CAS::2023-2024",
+   "asi_max": 99.8
+  },
+  {
+   "id": "season::CAS::2024-2025",
+   "asi_max": 99.8
+  },
+  {
+   "id": "season::DRA::2015-2016",
+   "asi_max": 66.2
+  },
+  {
+   "id": "season::DRA::2021-2022",
+   "asi_max": 76.7
+  },
+  {
+   "id": "season::DRA::2022-2023",
+   "asi_max": 77.5
+  },
+  {
+   "id": "season::DRA::2023-2024",
+   "asi_max": 84.2
+  },
+  {
+   "id": "season::DRA::2024-2025",
+   "asi_max": 78.1
+  },
+  {
+   "id": "season::FME::2015-2016",
+   "asi_max": 74
+  },
+  {
+   "id": "season::FME::2021-2022",
+   "asi_max": 59.1
+  },
+  {
+   "id": "season::FME::2022-2023",
+   "asi_max": 70.7
+  },
+  {
+   "id": "season::FME::2023-2024",
+   "asi_max": 75.5
+  },
+  {
+   "id": "season::FME::2024-2025",
+   "asi_max": 69.1
+  },
+  {
+   "id": "season::GON::2017-2018",
+   "asi_max": 55.2
+  },
+  {
+   "id": "season::GON::2019-2020",
+   "asi_max": 83.5
+  },
+  {
+   "id": "season::GON::2021-2022",
+   "asi_max": 88.1
+  },
+  {
+   "id": "season::GON::2022-2023",
+   "asi_max": 89.5
+  },
+  {
+   "id": "season::GON::2023-2024",
+   "asi_max": 96.8
+  },
+  {
+   "id": "season::GON::2024-2025",
+   "asi_max": 90.8
+  },
+  {
+   "id": "season::MSA::2015-2016",
+   "asi_max": 62.3
+  },
+  {
+   "id": "season::MSA::2019-2020",
+   "asi_max": 55.8
+  },
+  {
+   "id": "season::MSA::2021-2022",
+   "asi_max": 89.9
+  },
+  {
+   "id": "season::MSA::2022-2023",
+   "asi_max": 78.3
+  },
+  {
+   "id": "season::MSA::2023-2024",
+   "asi_max": 88.4
+  },
+  {
+   "id": "season::MSA::2024-2025",
+   "asi_max": 89.5
+  },
+  {
+   "id": "season::ORI::2015-2016",
+   "asi_max": 51.6
+  },
+  {
+   "id": "season::ORI::2021-2022",
+   "asi_max": 71.1
+  },
+  {
+   "id": "season::ORI::2022-2023",
+   "asi_max": 75.1
+  },
+  {
+   "id": "season::ORI::2023-2024",
+   "asi_max": 92
+  },
+  {
+   "id": "season::ORI::2024-2025",
+   "asi_max": 91.9
+  },
+  {
+   "id": "season::RSK::2015-2016",
+   "asi_max": 69.9
+  },
+  {
+   "id": "season::RSK::2019-2020",
+   "asi_max": 55.2
+  },
+  {
+   "id": "season::RSK::2021-2022",
+   "asi_max": 53.1
+  },
+  {
+   "id": "season::RSK::2022-2023",
+   "asi_max": 54.2
+  },
+  {
+   "id": "season::RSK::2023-2024",
+   "asi_max": 64.2
+  },
+  {
+   "id": "season::RSK::2024-2025",
+   "asi_max": 67.8
+  },
+  {
+   "id": "season::SOU::2017-2018",
+   "asi_max": 55.2
+  },
+  {
+   "id": "season::SOU::2019-2020",
+   "asi_max": 83.4
+  },
+  {
+   "id": "season::SOU::2021-2022",
+   "asi_max": 88.2
+  },
+  {
+   "id": "season::SOU::2022-2023",
+   "asi_max": 89.5
+  },
+  {
+   "id": "season::SOU::2023-2024",
+   "asi_max": 96.8
+  },
+  {
+   "id": "season::SOU::2024-2025",
+   "asi_max": 90.8
+  },
+  {
+   "id": "season::TST::2023-2024",
+   "asi_max": 71
+  },
+  {
+   "id": "season::TST::2024-2025",
+   "asi_max": 58
+  },
+  {
+   "id": "season::TTA::2022-2023",
+   "asi_max": 54.4
+  }
+ ]
+}

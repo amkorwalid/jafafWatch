@@ -1,0 +1,12 @@
+hbase(main):001:0> put 'agri_indicators', 'TST#2025-02-11', 'veg:ndvi', '0.41'
+Took 0.5042 seconds                                                             
+hbase(main):002:0> put 'agri_indicators', 'TST#2025-02-11', 'veg:asi', '058.0'
+Took 0.0036 seconds                                                             
+hbase(main):003:0> put 'agri_indicators', 'TST#2025-02-11', 'veg:vhi', '32'
+Took 0.0047 seconds                                                             
+hbase(main):004:0> put 'agri_indicators', 'TST#2025-02-11', 'climate:precip_mm', '12.5'
+Took 0.0051 seconds                                                             
+hbase(main):005:0> put 'agri_indicators', 'TST#2025-02-11', 'climate:temp_c', '16.8'
+Took 0.0050 seconds                                                             
+hbase(main):006:0> put 'agri_indicators', 'TST#2025-02-11', 'meta:quality_flag', 'ok'
+Took 0.0034 seconds                                                             

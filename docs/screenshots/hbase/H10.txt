@@ -1,0 +1,6 @@
+hbase(main):019:0> deleteall 'agri_indicators', 'TST#2025-02-11'
+Took 0.0068 seconds                                                             
+hbase(main):020:0> get 'agri_indicators', 'TST#2025-02-11'
+COLUMN                CELL                                                      
+0 row(s)
+Took 0.0058 seconds                                                             

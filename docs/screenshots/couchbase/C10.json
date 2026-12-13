@@ -1,0 +1,25 @@
+{
+ "status": "success",
+ "metrics": {
+  "elapsedTime": "2.106351ms",
+  "executionTime": "2.017065ms",
+  "resultCount": 1,
+  "resultSize": 230,
+  "serviceLoad": 1,
+  "mutationCount": 1
+ },
+ "errors": null,
+ "results": [
+  {
+   "climate_zone": "arid",
+   "code": "TST",
+   "irrigated_share": 0.35,
+   "main_crops": [
+    "cereals",
+    "olives"
+   ],
+   "name": "Test region",
+   "type": "region"
+  }
+ ]
+}

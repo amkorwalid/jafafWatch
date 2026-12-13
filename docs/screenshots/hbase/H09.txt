@@ -1,0 +1,15 @@
+hbase(main):016:0> put 'agri_indicators', 'TST#2025-02-11', 'veg:evi', '0.30'
+Took 0.0040 seconds                                                             
+hbase(main):017:0> delete 'agri_indicators', 'TST#2025-02-11', 'veg:evi'
+Took 0.0139 seconds                                                             
+hbase(main):018:0> get 'agri_indicators', 'TST#2025-02-11'
+COLUMN                CELL                                                      
+ climate:precip_mm    timestamp=1797173408027, value=12.5                       
+ climate:temp_c       timestamp=1797173408047, value=16.8                       
+ meta:quality_flag    timestamp=1797173408061, value=ok                         
+ veg:asi              timestamp=1797173407999, value=058.0                      
+ veg:ndvi             timestamp=1797173409556, value=0.44                       
+ veg:vhi              timestamp=1797173408013, value=32                         
+ water:gws_mm         timestamp=1797173408071, value=-12.5                      
+1 row(s)
+Took 0.0091 seconds                                                             

@@ -1,0 +1,105 @@
+{
+ "status": "success",
+ "metrics": {
+  "elapsedTime": "42.636248ms",
+  "executionTime": "42.482724ms",
+  "resultCount": 13,
+  "resultSize": 2030,
+  "serviceLoad": 1,
+  "sortCount": 13
+ },
+ "errors": null,
+ "results": [
+  {
+   "name": "Dakhla-Oued Ed-Dahab",
+   "region": "DOD",
+   "rain_oct_mar_mm": 3.2,
+   "asi_max": null,
+   "drought_flag": false
+  },
+  {
+   "name": "Laâyoune-Sakia El Hamra",
+   "region": "LSH",
+   "rain_oct_mar_mm": 7.3,
+   "asi_max": null,
+   "drought_flag": false
+  },
+  {
+   "name": "Guelmim-Oued Noun",
+   "region": "GON",
+   "rain_oct_mar_mm": 21.4,
+   "asi_max": 90.8,
+   "drought_flag": true
+  },
+  {
+   "name": "Souss-Massa",
+   "region": "SOU",
+   "rain_oct_mar_mm": 70.3,
+   "asi_max": 90.8,
+   "drought_flag": true
+  },
+  {
+   "name": "Drâa-Tafilalet",
+   "region": "DRA",
+   "rain_oct_mar_mm": 85.9,
+   "asi_max": 78.1,
+   "drought_flag": true
+  },
+  {
+   "name": "L'Oriental",
+   "region": "ORI",
+   "rain_oct_mar_mm": 97.8,
+   "asi_max": 91.9,
+   "drought_flag": true
+  },
+  {
+   "name": "Marrakech-Safi",
+   "region": "MSA",
+   "rain_oct_mar_mm": 172.7,
+   "asi_max": 89.5,
+   "drought_flag": true
+  },
+  {
+   "name": "Test region",
+   "region": "TST",
+   "rain_oct_mar_mm": 180,
+   "asi_max": 58,
+   "drought_flag": false
+  },
+  {
+   "name": "Casablanca-Settat",
+   "region": "CAS",
+   "rain_oct_mar_mm": 224.2,
+   "asi_max": 99.8,
+   "drought_flag": true
+  },
+  {
+   "name": "Béni Mellal-Khénifra",
+   "region": "BMK",
+   "rain_oct_mar_mm": 286.1,
+   "asi_max": 87,
+   "drought_flag": true
+  },
+  {
+   "name": "Fès-Meknès",
+   "region": "FME",
+   "rain_oct_mar_mm": 294.2,
+   "asi_max": 69.1,
+   "drought_flag": true
+  },
+  {
+   "name": "Rabat-Salé-Kénitra",
+   "region": "RSK",
+   "rain_oct_mar_mm": 357.3,
+   "asi_max": 67.8,
+   "drought_flag": true
+  },
+  {
+   "name": "Tanger-Tétouan-Al Hoceïma",
+   "region": "TTA",
+   "rain_oct_mar_mm": 521.7,
+   "asi_max": 28.2,
+   "drought_flag": false
+  }
+ ]
+}
